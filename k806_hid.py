@@ -711,7 +711,8 @@ class DeviceInfo:
 class K806Device:
     """Direct USB HID controller for K806 / X806 and compatible Instant macro pads."""
 
-    def __init__(self) -> None:
+    def __init__(self, tr: Optional[Callable[..., str]] = None) -> None:
+        self._tr = tr or (lambda _k, default="", **kw: default.format(**kw) if kw else default)
         self.handle: Optional[int] = None
         self.path: Optional[str] = None
         self.feature_len: int = 8
@@ -993,7 +994,7 @@ class K806Device:
         """
         self.get_status()
         if progress_cb:
-            progress_cb("Reading pad header...", 0.15)
+            progress_cb(self._tr("hid.reading_header", "Reading pad header..."), 0.15)
         hdr = bytearray(self.read_eeprom(0x0000, 0x0080))
         self.cached_header = hdr
         tick_ms = (hdr[0x1E] & 0xFF) + 1
@@ -1018,7 +1019,15 @@ class K806Device:
                 desc = self.read_eeprom(desc_addr, 10)
                 done += 1
                 if progress_cb:
-                    progress_cb(f"Reading Profile {PROFILE_IDS.index(pid)+1} Key {key_num}...", 0.15 + 0.80 * (done / total_keys))
+                    progress_cb(
+                        self._tr(
+                            "hid.reading_key",
+                            "Reading Profile {profile_idx} Key {key_num}...",
+                            profile_idx=PROFILE_IDS.index(pid) + 1,
+                            key_num=key_num,
+                        ),
+                        0.15 + 0.80 * (done / total_keys),
+                    )
 
                 kb = KeyBinding(led_reactive=led_react)
                 is_single_0e = (act == ACT_SINGLE_KEY and desc[2] != 0 and not (desc[1] & 0x80))
@@ -1064,7 +1073,7 @@ class K806Device:
             profiles[pid] = p_map
 
         if progress_cb:
-            progress_cb("Done reading from K806 pad.", 1.0)
+            progress_cb(self._tr("hid.reading_done", "Done reading from K806 pad."), 1.0)
         active = self.active_profile if self.active_profile in PROFILE_IDS else 0
         return profiles, active
 
@@ -1141,7 +1150,13 @@ class K806Device:
                     hdr[kt_base + slot] = led_bit | ACT_SINGLE_KEY
                     pay = bytes([0x01, 0x00, 0x80, code, 0x00, 0x00, 0x00, 0x00])
                     if len(macro_blob) + len(pay) > max_macro_bytes:
-                        raise ValueError(f"EEPROM macro storage full (limit {max_macro_bytes} bytes).")
+                        raise ValueError(
+                            self._tr(
+                                "hid.eeprom_full_limit",
+                                "EEPROM macro storage full (limit {max_bytes} bytes).",
+                                max_bytes=max_macro_bytes,
+                            )
+                        )
                     addr = next_addr
                     macro_blob.extend(pay)
                     next_addr += len(pay)
@@ -1165,7 +1180,14 @@ class K806Device:
                         tick_ms=tick_ms,
                     )
                     if len(macro_blob) + len(pay) > max_macro_bytes:
-                        raise ValueError(f"EEPROM macro storage full ({len(macro_blob) + len(pay)} > {max_macro_bytes} bytes).")
+                        raise ValueError(
+                            self._tr(
+                                "hid.eeprom_full_over",
+                                "EEPROM macro storage full ({needed} > {max_bytes} bytes).",
+                                needed=len(macro_blob) + len(pay),
+                                max_bytes=max_macro_bytes,
+                            )
+                        )
                     addr = next_addr
                     macro_blob.extend(pay)
                     next_addr += len(pay)
@@ -1222,25 +1244,25 @@ class K806Device:
                 self.write_eeprom_block(b_addr, bytes(hdr[b_addr : b_addr + 8]))
                 done += 1
                 if progress_cb:
-                    progress_cb("Writing key map...", done / total_blocks)
+                    progress_cb(self._tr("hid.writing_keymap", "Writing key map..."), done / total_blocks)
 
             # 3. Write macro descriptor table (0x00A0..0x02CF)
             for off in range(0, len(desc_table), 8):
                 self.write_eeprom_block(MACRO_TABLE_BASE + off, bytes(desc_table[off : off + 8]))
                 done += 1
                 if progress_cb and (off % 32 == 0):
-                    progress_cb("Writing macro descriptors...", done / total_blocks)
+                    progress_cb(self._tr("hid.writing_desc", "Writing macro descriptors..."), done / total_blocks)
 
             # 4. Write macro payloads (0x0400..)
             for off in range(0, len(macro_blob), 8):
                 self.write_eeprom_block(MACRO_DATA_BASE + off, bytes(macro_blob[off : off + 8]))
                 done += 1
                 if progress_cb and (off % 32 == 0):
-                    progress_cb("Writing macro sequences...", done / total_blocks)
+                    progress_cb(self._tr("hid.writing_seq", "Writing macro sequences..."), done / total_blocks)
 
             # 5. Reload firmware from EEPROM & verify active profile key-type bytes
             if progress_cb:
-                progress_cb("Reloading & verifying pad firmware...", 0.96)
+                progress_cb(self._tr("hid.verifying", "Reloading & verifying pad firmware..."), 0.96)
             self.apply_reload()
             kt_base = PROFILE_KEYTYPE_BASE.get(active_profile, 0x0008)
             verify = self.read_eeprom(kt_base, 9)
@@ -1259,7 +1281,7 @@ class K806Device:
             self.cached_header = hdr
             self.active_profile = active_profile
             if progress_cb:
-                progress_cb("Flashed & verified!", 1.0)
+                progress_cb(self._tr("hid.flashed_verified", "Flashed & verified!"), 1.0)
             return macro_bytes
         finally:
             _winmm.timeEndPeriod(1)
@@ -1322,13 +1344,13 @@ class K806Device:
         """Save raw EEPROM sections (header, macro table, and macro data sized to 2KB/4KB chip) to JSON backup."""
         self.get_status()
         if progress_cb:
-            progress_cb("Backing up pad header...", 0.1)
+            progress_cb(self._tr("hid.backup_header", "Backing up pad header..."), 0.1)
         hdr = self.read_eeprom(0x0000, 0x0080)
         if progress_cb:
-            progress_cb("Backing up macro table...", 0.4)
+            progress_cb(self._tr("hid.backup_table", "Backing up macro table..."), 0.4)
         tbl = self.read_eeprom(MACRO_TABLE_BASE, MACRO_TABLE_SIZE)
         if progress_cb:
-            progress_cb("Backing up macro data...", 0.75)
+            progress_cb(self._tr("hid.backup_data", "Backing up macro data..."), 0.75)
         max_avail = max(0, self.eeprom_limit - MACRO_DATA_BASE)
         mac_len = min(0x0400, max_avail)
         # Ensure any existing macro payload beyond 0x0800 on 4KB pads is also captured
@@ -1360,7 +1382,7 @@ class K806Device:
                 indent=2,
             )
         if progress_cb:
-            progress_cb("Backup saved.", 1.0)
+            progress_cb(self._tr("hid.backup_saved", "Backup saved."), 1.0)
 
     def restore_backup(self, filepath: str, progress_cb: Optional[Callable[[str, float], None]] = None) -> None:
         """Restore raw EEPROM backup created by create_backup() safely within chip EEPROM limits."""
@@ -1370,7 +1392,7 @@ class K806Device:
         tbl = bytes.fromhex(b["table_00A0_02D0"])
         mac = bytes.fromhex(b["macro_0400_0800"])
         if not self.validate_eeprom_header(hdr) or len(hdr) < 0x80 or len(tbl) < MACRO_TABLE_SIZE:
-            raise ValueError("Selected file is not a valid K806 EEPROM backup.")
+            raise ValueError(self._tr("hid.backup_invalid", "Selected file is not a valid K806 EEPROM backup."))
 
         self.get_status()
         max_mac = max(0, ((self.eeprom_limit - MACRO_DATA_BASE) // 8) * 8)
@@ -1390,18 +1412,18 @@ class K806Device:
                 self.write_eeprom_block(MACRO_TABLE_BASE + off, tbl[off : off + 8])
                 done += 1
                 if progress_cb and off % 32 == 0:
-                    progress_cb("Restoring backup...", done / total)
+                    progress_cb(self._tr("hid.restore_header", "Restoring backup..."), done / total)
             for off in range(0, len(mac), 8):
                 chunk = mac[off : off + 8]
                 if chunk:
                     self.write_eeprom_block(MACRO_DATA_BASE + off, chunk)
                 done += 1
                 if progress_cb and off % 64 == 0:
-                    progress_cb("Restoring macro data...", done / total)
+                    progress_cb(self._tr("hid.restore_data", "Restoring macro data..."), done / total)
             self.apply_reload()
             self.cached_header = bytearray(hdr)
             if progress_cb:
-                progress_cb("Backup restored!", 1.0)
+                progress_cb(self._tr("hid.restore_done", "Backup restored!"), 1.0)
         finally:
             _winmm.timeEndPeriod(1)
 

@@ -1,144 +1,140 @@
 <p align="center">
-  <img src="docs/logo.png" alt="K806 Macro Studio Logo" width="110" />
+<img src="docs/logo.png" alt="K806 Macro Studio ロゴ" width="110" />
 </p>
 
 <h1 align="center">K806 Macro Studio</h1>
 
 <p align="center">
-  <strong>Modern Open-Source Alternative to <code>X806.exe</code> for K806 / X806 8-Key USB Macro Pads</strong><br/>
-  Record macros, shortcuts, text snippets, F13–F24 keys, and media controls — flashed directly to onboard EEPROM.<br/>
-  <em>Zero background software required once flashed. Works on Windows, macOS &amp; Linux after programming.</em>
+<strong>K806 / X806 8キーUSBマクロパッド向け、<code>X806.exe</code>に代わるモダンなオープンソース・ソフトウェア</strong><br/>
+マクロ、ショートカット、テキストスニペット、F13〜F24キー、メディアコントロールなどを記録し、デバイス内のEEPROMに直接書き込むことができます。<br/>
+<em>一度書き込んでしまえば、バックグラウンドでソフトウェアを常駐させる必要はありません。Windows、macOS、およびLinuxで動作します。</em>
+</p>プログラミング後のLinux環境にて。</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/RidhwanHossainAfridi/k806-macro-studio/releases/latest">
-    <img src="https://img.shields.io/github/v/release/RidhwanHossainAfridi/k806-macro-studio?style=for-the-badge&color=0284C7&label=Download%20EXE" alt="Download Latest Release" />
-  </a>
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-10B981?style=for-the-badge" alt="Windows 10/11" />
-  <img src="https://img.shields.io/badge/Hardware-K806%20%2F%20X806%20(VID%2030FA%20%2F%2018F8)-818CF8?style=for-the-badge" alt="K806 Hardware" />
-  <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge" alt="MIT License" />
+<a href="https://github.com/RidhwanHossainAfridi/k806-macro-studio/releases/latest">
+<img src="https://img.shields.io/github/v/release/RidhwanHossainAfridi/k806-macro-studio?style=for-the-badge&color=0284C7&label=Download%20EXE" alt="最新リリースをダウンロード" />
+</a>
+<img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-10B981?style=for-the-badge" alt="Windows 10/11" />
+<img src="https://img.shields.io/badge/Hardware-K806%20%2F%20X806%20(VID%2030FA%20%2F%2018F8)-818CF8?style=for-the-badge" alt="K806 ハードウェア" />
+<img src="https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge" alt="MIT ライセンス" />
 </p>
 
 ---
 
 <p align="center">
-  <img src="docs/screenshot-main.png" alt="K806 Macro Studio Main Interface — Live Macro Recorder" width="960" />
+<img src="docs/screenshot-main.png" alt="K806 Macro Studio メインインターフェース — ライブマクロレコーダー" width="960" />
 </p>
 
-## Why K806 Macro Studio?
+## なぜ K806 Macro Studio なのか？
 
-Budget 8-key **K806 / X806** macro pads (built on Wuxi Instant `VID_30FA` / `PID_1340` and `VID_18F8` chips) are great hardware, but the stock `X806.exe` software is clunky, confusing, and hard to find safely online.
+安価な8キー・マクロパッド「**K806 / X806**」（Wuxi Instant社製チップ `VID_30FA` / `PID_1340` および `VID_18F8` を搭載）は優れたハードウェアですが、純正ソフトウェア『X806.exe』は動作が重く、使い方が分かりにくいうえ、安全に入手できる場所を見つけるのも困難です。
 
-**K806 Macro Studio** replaces `X806.exe` with a fast, clean, open-source Windows app:
-- **Standalone Portable `.exe`** — No Python, no drivers, no installer, no admin privileges required.
-- **True Onboard EEPROM Flashing** — Writes directly to the pad's built-in **2KB or 4KB EEPROM** (`3 onboard profiles`, 24 bindings total). Close the app and plug the pad into any Windows, Mac, or Linux machine—your macros keep working natively.
-- **Zero-Conflict Global Capture** — Safely bind `Alt+F4`, `Win+Shift+S`, `Ctrl+Shift+Esc`, or `Win+L` without triggering Windows while capturing.
-- **Works on Every K806 Revision** — Includes an **8-Tap Auto-Detect Calibration Wizard** and **1-click 180° Rotate** in case your PCB switch matrix or desk orientation differs from stock.
-- **Automatic Factory Backup & Safety Guards** — Validates the Instant EEPROM header before writing, auto-backs up each pad on first connect, verifies write readback, and warns if stock `X806.exe` is still running in the tray.
+「**K806 Macro Studio**」は、この『X806.exe』に代わる、高速で洗練されたオープンソースのWindows用アプリケーションです。主な特徴は以下の通りです。
+- **ポータブルな単一実行ファイル（.exe）** — Pythonのインストールやドライバーの導入、インストーラーの実行、管理者権限は一切不要です。
+- **オンボードEEPROMへの直接書き込み** — マクロパッド内蔵の2KBまたは4KBのEEPROMに直接データを書き込みます（3つのオンボード・プロファイル、合計24個のキー割り当てが可能）。アプリを終了して別のWindows、Mac、またはLinuxマシンに接続しても、設定したマクロはそのまま機能し続けます。
+- **競合のないグローバル・キーキャプチャ** — `Alt+F4`、`Win+Shift+S`、`Ctrl+Shift+Esc`、`Win+L` といったキーの割り当て時も、Windows側の動作を誘発することなく安全にキャプチャできます。
+- **あらゆるK806リビジョンに対応** — 「8回タップによる自動検出キャリブレーション・ウィザード」を搭載。また、PCBのスイッチ配置やデスク上での向きが標準と異なる場合でも、「ワンクリックで180度回転」させる機能で対応可能です。
+- **自動バックアップと安全保護機能** — 書き込み前にEEPROMヘッダーを検証し、初回接続時に自動バックアップを作成します。書き込み後のデータ照合（ベリファイ）も行われるほか、純正の『X806.exe』がバックグラウンドで起動している場合には警告を表示します。
 
 ---
 
-## Supported Hardware
+## 対応ハードウェア
 
 <p align="center">
-  <img src="docs/k806-hardware-layout.png" alt="K806 / X806 8-Key USB Macro Pad Hardware Layout & Slot Map" width="960" />
+<img src="docs/k806-hardware-layout.png" alt="K806 / X806 8キーUSBマクロパッドのハードウェアレイアウトおよびスロットマップ" width="960" />
 </p>
 
-| Property | Supported Values |
+| 項目 | 対応値 |
 |---|---|
-| **Models** | K806, X806, and white-label 8-key Wuxi Instant macro pads |
-| **USB Vendor / Product IDs** | `VID 0x30FA / PID 0x1340` (primary), plus compatible `VID 0x30FA` &amp; `VID 0x18F8` (`UsagePage 0xFF01`, 8-byte Feature Report) |
-| **Onboard EEPROM** | Auto-detects both **2KB** (`0x07F8`) and **4KB** (`0x0FF8`) chips |
-| **Profiles** | All 3 hardware profiles (24 total key bindings) |
-| **OS Support** | **Programmer:** Windows 10 / 11 (x64) &nbsp;•&nbsp; **Flashed Pad Playback:** Windows, macOS, Linux, Android (standard USB HID keyboard/media/mouse) |
+| **モデル** | K806、X806、およびWuxi Instant製8キーマクロパッド（ホワイトラベル品を含む） |
+| **USBベンダーID / プロダクトID** | `VID 0x30FA / PID 0x1340`（メイン）、および互換性のある `VID 0x30FA` / `VID 0x18F8`（`UsagePage 0xFF01`、8バイトのフィーチャーレポートを使用するもの） |
+| **オンボードEEPROM** | **2KB** (`0x07F8`) および **4KB** (`0x0FF8`) のチップを自動検出 |
+| **プロファイル** | 3つのハードウェアプロファイルすべて（合計24個のキー割り当て） |
+| **対応OS** | **設定用ソフトウェア:** Windows 10 / 11 (x64) &nbsp;•&nbsp; **設定書き込み後の動作:** Windows、macOS、Linux、Android（標準USB HIDキーボード/メディア/マウスとして動作） |
 
 ---
 
-## Quick Start (Standalone `.exe`)
+## クイックスタート（スタンドアロン版 `.exe`）
 
-1. Download **`K806_Macro_Studio_v2.0_Windows_x64.zip`** from the [**Latest Release**](https://github.com/RidhwanHossainAfridi/k806-macro-studio/releases/latest) and extract it anywhere (even a USB stick).
-2. Close the stock `X806.exe` software (including from the Windows system tray) if installed.
-3. Plug in your K806 macro pad via USB — Windows uses its built-in HID driver automatically.
-4. Double-click **`K806_Macro_Studio.exe`**. Your pad is detected and read automatically (even if plugged in after opening the app).
-5. Click any key `1`–`8`, record or choose an action, and click **⚡ Flash to Pad**.
-6. *(Optional)* Run **`Create_Desktop_Shortcut.bat`** to add a Desktop shortcut with the app icon.
+1. [**最新リリース**](https://github.com/RidhwanHossainAfridi/k806-macro-studio/releases/latest) から **`K806_Macro_Studio_v2.0_Windows_x64.zip`** をダウンロードし、任意の場所（USBメモリなどでも可）に解凍します。
+2. 標準の `X806.exe` ソフトウェアがインストールされている場合は、終了させて​​ください（Windowsのシステムトレイに常駐しているものも含みます）。
+3. K806マクロパッドをUSBで接続します。Windows標準のHIDドライバーが自動的に適用されます。 4. **`K806_Macro_Studio.exe`** をダブルクリックします。デバイスが自動的に検出・読み込まれます（アプリの起動後に接続した場合でも認識されます）。
+5. `1`～`8`のいずれかのキーを選択し、アクションを記録または指定してから、**「⚡ Flash to Pad」**をクリックします。
+6. *(任意)* **`Create_Desktop_Shortcut.bat`** を実行すると、アプリのアイコンが付いたデスクトップショートカットを作成できます。
 
-> **Note on Windows SmartScreen:** Because this is a free, unsigned open-source `.exe`, Windows may show *"Windows protected your PC"* on first run. Click **More info → Run anyway**, or verify the SHA-256 checksum in `SHA256SUMS.txt`—or inspect the pure Python source right in this repository and build the `.exe` yourself with `build_exe.bat`.
+> **Windows SmartScreenに関する注意:** 本ソフトは無料のオープンソース・ソフトウェアであり、デジタル署名が付与されていない `.exe` ファイルであるため、初回実行時にWindowsから「WindowsによってPCが保護されました」という警告が表示される場合があります。その際は「詳細情報」→「実行」を選択してください。また、`SHA256SUMS.txt` に記載されたSHA-256チェックサムを確認するか、リポジトリ内のPythonソースコードを直接確認した上で、`build_exe.bat` を使用してご自身で `.exe` ファイルをビルドすることも可能です。
 
 ---
 
-## Screenshots &amp; Features
+## スクリーンショットと機能
 
-### Instant Shortcut Capture &amp; 20 One-Click Presets
-Bind complex chords like `Ctrl+Shift+V` (Paste Plain), `Win+Shift+S` (Screenshot), `Alt+F4`, or Virtual Desktop switching in one press.
+### ショートカットの即時登録と20種類のワンクリック・プリセット
+`Ctrl+Shift+V`（書式なし貼り付け）、`Win+Shift+S`（スクリーンショット）、`Alt+F4`、仮想デスクトップの切り替えといった複雑なキーの組み合わせを、ワンタッチで実行できるように設定できます。
 <p align="center">
-  <img src="docs/screenshot-shortcuts.png" alt="Instant Shortcut Capture & Presets" width="900" />
+<img src="docs/screenshot-shortcuts.png" alt="ショートカットの即時登録とプリセット" width="900" />
 </p>
 
-### Type Text Snippets &amp; Dedicated F13–F24 Keys
-Turn emails, URLs, terminal commands (`git status`), or boilerplate into single-key macros—or bind **`F13`–`F24`** keys for conflict-free OBS, Discord, and AutoHotkey triggers.
+### テキスト入力マクロとF13～F24キーへの対応
+メールアドレス、URL、ターミナルコマンド（`git status`など）、定型文などをワンキーで入力できるように設定可能です。また、**`F13`～`F24`** キーを割り当てることで、OBS、Discord、AutoHotkeyなどで他のキーと競合することなくトリガーとして利用できます。
 <p align="center">
-  <img src="docs/screenshot-text.png" alt="Type Text Macro Generator" width="465" />
-  &nbsp;
-  <img src="docs/screenshot-single.png" alt="Single Key and F13-F24 Support" width="465" />
+<img src="docs/screenshot-text.png" alt="テキスト入力マクロ生成" width="465" />
+&nbsp;
+<img src="docs/screenshot-single.png" alt="単一キーおよびF13～F24キーのサポート" width="465" />
 </p>
 
-### 8-Tap Key Calibration &amp; Multi-Device Diagnostics
-Have a rotated pad (LED on the left), a different K806 PCB batch, or an Instant gaming mouse plugged in alongside your pad? Calibrate all 8 physical keys in 5 seconds or switch devices cleanly.
+### 8つのキーのキャリブレーションと…マルチデバイス診断
+パッドの向きが回転している（LEDが左側にある）場合や、K806 PCBの製造ロットが異なる場合、あるいはパッドと同時に「Instant」ゲーミングマウスを接続している場合でも大丈夫です。8つの物理キーすべてをわずか5秒でキャリブレーションしたり、デバイスをスムーズに切り替えたりすることができます。
 <p align="center">
-  <img src="docs/screenshot-calibrate.png" alt="Physical Key Layout Calibration Wizard" width="440" />
-  &nbsp;
-  <img src="docs/screenshot-devices.png" alt="Multi-Device Picker & Hardware Diagnostics" width="470" />
+<img src="docs/screenshot-calibrate.png" alt="物理キー配置キャリブレーション・ウィザード" width="440" />
+&nbsp;
+<img src="docs/screenshot-devices.png" alt="マルチデバイス選択・ハードウェア診断" width="470" />
 </p>
 
 ---
+## オンボードプロファイル3種の設定アイデア
 
-## Macro Ideas for Your 3 Onboard Profiles
+- **プロファイル1（生産性向上）:** メールアドレスやURLの定型文入力、プレーンテキストとして貼り付け（`Ctrl+Shift+V`）、Snipping Tool（`Win+Shift+S`）、クリップボード履歴（`Win+V`）、閉じたタブを再度開く（`Ctrl+Shift+T`）、PCのロック（`Win+L`）、プロファイルの切り替え。
+- **プロファイル2（コーディング／開発）:** `git status` + Enter、コマンドパレット（`Ctrl+Shift+P`）、ターミナルの表示／非表示（`` Ctrl+` ``）、ドキュメントのフォーマット（`Shift+Alt+F`）、行のコメントアウト（`Ctrl+/`）、タスクマネージャー（`Ctrl+Shift+Esc`）。
+- **プロファイル3（メディア／通話／配信）:** 前のトラック、再生／一時停止、次のトラック、ミュート、音量調整（下げ／上げ）、`F13`（Discord／Zoomのマイクミュート）、`F14`（OBSの録画／インスタントリプレイ）。 ---
 
-- **Profile 1 (Productivity):** Email/URL text snippets, Paste Plain (`Ctrl+Shift+V`), Snipping Tool (`Win+Shift+S`), Clipboard History (`Win+V`), Reopen Tab (`Ctrl+Shift+T`), Lock PC (`Win+L`), Switch Pad Profile.
-- **Profile 2 (Coding / Dev):** `git status` + Enter, Command Palette (`Ctrl+Shift+P`), Toggle Terminal (`` Ctrl+` ``), Format Document (`Shift+Alt+F`), Comment Line (`Ctrl+/`), Task Manager (`Ctrl+Shift+Esc`).
-- **Profile 3 (Media / Calls / Streaming):** Prev Track, Play/Pause, Next Track, Mute Audio, Vol Down/Up, `F13` (Discord/Zoom Mic Mute), `F14` (OBS Record / Instant Replay).
+## ソースコードからの実行・ビルド
 
----
-
-## Run or Build From Source
-
-Requires **Python 3.10+** on Windows — **zero third-party runtime packages** (100% Python standard library + `ctypes` Win32 HID/SetupAPI/Hooks):
+Windows環境で **Python 3.10以降** が必要です。サードパーティ製のランタイムパッケージは一切不要で、Python標準ライブラリと `ctypes`（Win32 HID/SetupAPI/Hooks用）のみを使用します。
 
 ```bash
 git clone https://github.com/RidhwanHossainAfridi/k806-macro-studio.git
 cd k806-macro-studio
 
-# Run directly from source:
+# ソースコードから直接実行する場合:
 pythonw K806_Macro_Studio.pyw
 
-# Or compile your own standalone K806_Macro_Studio.exe:
+# スタンドアロンの実行ファイル（K806_Macro_Studio.exe）をビルドする場合:
 build_exe.bat
 ```
 
 ---
 
-## Technical Protocol Reference (K806 / Wuxi Instant HID)
+## 技術プロトコルリファレンス (K806 / Wuxi Instant HID)
 
-For hardware hackers and open-source contributors, [k806_hid.py](k806_hid.py) documents and implements the complete native K806 EEPROM protocol:
-- **Config Interface:** `UsagePage = 0xFF01`, `Usage = 0x0001`, 8-byte Feature Report (`Report ID = 0x07`).
-- **EEPROM Read / Write / Reload:** Feature commands `0x18 0x05` (read byte + idle `0x00`), `0x18 0x03` / `0x18 0x09` (stage &amp; commit 1–8 bytes), `0x18 0x10` (firmware reload).
-- **Action Codes:** `0x0D` normal user macro (N-times / hold), `0x0E` single key or toggle macro, `0x0F` Consumer Control media key, `0x01`–`0x05` mouse buttons, `0x17` profile cycle (`| 0x20` for reactive LED).
-- **Notification Interface:** `UsagePage = 0xFF00`, `Usage = 0x0001`, 3-byte Input Report (`Report ID = 0x06`, hardware slot `0xF1`–`0xF9`).
+ハードウェアハッカーやオープンソース開発者向けに、[k806_hid.py](k806_hid.py) にてK806のネイティブEEPROMプロトコルの詳細と実装を公開しています。
+- **設定インターフェース:** `UsagePage = 0xFF01`, `Usage = 0x0001`, 8バイトのフィーチャーレポート (`Report ID = 0x07`)。
+- **EEPROMの読み取り・書き込み・再読み込み:** フィーチャーコマンド `0x18 0x05`（1バイト読み取り + アイドル `0x00`）、`0x18 0x03` / `0x18 0x09`（1〜8バイトの書き込み準備および確定）、`0x18 0x10`（ファームウェアの再読み込み）。
+- **アクションコード:** `0x0D`（通常のユーザーマクロ：指定回数実行／長押し）、`0x0E`（単一キーまたはトグルマクロ）、`0x0F`（コンシューマーコントロール／メディアキー）、`0x01`〜`0x05`（マウスボタン）、`0x17`（プロファイル切り替え／`| 0x20` を付加することでLED反応機能が有効化）。 - **通知インターフェース:** `UsagePage = 0xFF00`、`Usage = 0x0001`、3バイトの入力レポート（`Report ID = 0x06`、ハードウェアスロット `0xF1`～`0xF9`）。
 
 ---
 
-## Troubleshooting
+## トラブルシューティング
 
-| Issue | Solution |
+| 問題 | 解決策 |
 |---|---|
-| Keys fire in a different physical position | Click **🎯 Calibrate Keys → Start 8-Key Auto-Detect Wizard** and tap keys `1` → `8` in order. |
-| Pad isn't detected | Close stock `X806.exe` from the system tray, unplug/replug USB, or click **🔌 Devices → Rescan USB**. |
-| Multiple Instant devices connected | Click **🔌 Devices** to choose your exact K806 pad instead of an Instant gaming mouse. |
-| Want factory defaults back | Click **🛡 Restore Backup** (restores your pad's original factory EEPROM) or **↺ Reset Profile (1-8)** + **⚡ Flash**. |
+| 物理的な位置と異なるキーが反応する | **🎯 Calibrate Keys（キーのキャリブレーション）→ Start 8-Key Auto-Detect Wizard（8キー自動検出ウィザードを開始）**をクリックし、キー `1` から `8` の順にタップしてください。 |
+| パッドが検出されない | システムトレイから純正の `X806.exe` を終了させるか、USBケーブルを一度抜いてから差し直してください。または、**🔌 Devices（デバイス）→ Rescan USB（USBの再スキャン）**をクリックしてください。 |
+| 複数のInstant社製デバイスが接続されている | **🔌 Devices（デバイス）**をクリックし、Instant社製ゲーミングマウスではなく、対象のK806パッドを選択してください。 |
+| 工場出荷時の状態に戻したい | **🛡 Restore Backup（バックアップの復元）**をクリックしてパッドのEEPROMを工場出荷時の状態に戻すか、**↺ Reset Profile (1-8)（プロファイル1～8のリセット）**を選択してから **⚡ Flash（書き込み）**を実行してください。 |
 
 ---
 
-## License
+## ライセンス
 
-Released under the [MIT License](LICENSE).
+[MITライセンス](LICENSE)の下で公開されています。

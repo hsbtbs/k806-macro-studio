@@ -44,6 +44,7 @@ from k806_hid import (
     hid_name,
 )
 from k806_hook import MacroRecorder, ProbeKeyListener, ShortcutCapturer
+from k806_i18n import Translator
 
 # Enable crisp HiDPI rendering & proper taskbar icon grouping on Windows
 try:
@@ -58,8 +59,8 @@ except Exception:
     except Exception:
         pass
 
-def _resolve_dirs() -> Tuple[str, str]:
-    """Return (resource_dir, writable_data_dir) safely for both .pyw and frozen PyInstaller .exe."""
+def _resolve_dirs() -> Tuple[str, str, str]:
+    """Return (resource_dir, exe_dir, writable_data_dir) safely for both .pyw and frozen PyInstaller .exe."""
     if getattr(sys, "frozen", False):
         res_dir = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
         exe_dir = os.path.dirname(sys.executable)
@@ -78,10 +79,11 @@ def _resolve_dirs() -> Tuple[str, str]:
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         data_dir = os.path.join(base, "K806 Macro Studio")
         os.makedirs(data_dir, exist_ok=True)
-    return res_dir, data_dir
+    return res_dir, exe_dir, data_dir
 
 
-RESOURCE_DIR, APP_DIR = _resolve_dirs()
+RESOURCE_DIR, EXE_DIR, APP_DIR = _resolve_dirs()
+tr = Translator.from_dir(EXE_DIR)
 ICON_FILE = (
     os.path.join(RESOURCE_DIR, "k806_studio.ico")
     if os.path.exists(os.path.join(RESOURCE_DIR, "k806_studio.ico"))
@@ -120,33 +122,33 @@ MODE_COLORS = {
 }
 
 QUICK_SHORTCUTS: List[Tuple[str, List[int]]] = [
-    ("Copy (Ctrl+C)", [0xE0, 0x06]),
-    ("Paste (Ctrl+V)", [0xE0, 0x19]),
-    ("Cut (Ctrl+X)", [0xE0, 0x1B]),
-    ("Undo (Ctrl+Z)", [0xE0, 0x1D]),
-    ("Redo (Ctrl+Y)", [0xE0, 0x1C]),
-    ("Select All (Ctrl+A)", [0xE0, 0x04]),
-    ("Save (Ctrl+S)", [0xE0, 0x16]),
-    ("Find (Ctrl+F)", [0xE0, 0x09]),
-    ("Paste Plain", [0xE0, 0xE1, 0x19]),
-    ("Screenshot", [0xE3, 0xE1, 0x16]),
-    ("Task Manager", [0xE0, 0xE1, 0x29]),
-    ("Lock PC (Win+L)", [0xE3, 0x0F]),
-    ("Show Desktop", [0xE3, 0x07]),
-    ("Close App (Alt+F4)", [0xE2, 0x3D]),
-    ("Switch App (Alt+Tab)", [0xE2, 0x2B]),
-    ("Reopen Tab", [0xE0, 0xE1, 0x17]),
-    ("New Tab (Ctrl+T)", [0xE0, 0x17]),
-    ("Close Tab (Ctrl+W)", [0xE0, 0x1A]),
-    ("Desktop Left", [0xE3, 0xE0, 0x50]),
-    ("Desktop Right", [0xE3, 0xE0, 0x4F]),
+    ("sc.quick.copy", [0xE0, 0x06]),
+    ("sc.quick.paste", [0xE0, 0x19]),
+    ("sc.quick.cut", [0xE0, 0x1B]),
+    ("sc.quick.undo", [0xE0, 0x1D]),
+    ("sc.quick.redo", [0xE0, 0x1C]),
+    ("sc.quick.select_all", [0xE0, 0x04]),
+    ("sc.quick.save", [0xE0, 0x16]),
+    ("sc.quick.find", [0xE0, 0x09]),
+    ("sc.quick.paste_plain", [0xE0, 0xE1, 0x19]),
+    ("sc.quick.screenshot", [0xE3, 0xE1, 0x16]),
+    ("sc.quick.task_mgr", [0xE0, 0xE1, 0x29]),
+    ("sc.quick.lock_pc", [0xE3, 0x0F]),
+    ("sc.quick.show_desktop", [0xE3, 0x07]),
+    ("sc.quick.close_app", [0xE2, 0x3D]),
+    ("sc.quick.switch_app", [0xE2, 0x2B]),
+    ("sc.quick.reopen_tab", [0xE0, 0xE1, 0x17]),
+    ("sc.quick.new_tab", [0xE0, 0x17]),
+    ("sc.quick.close_tab", [0xE0, 0x1A]),
+    ("sc.quick.desktop_left", [0xE3, 0xE0, 0x50]),
+    ("sc.quick.desktop_right", [0xE3, 0xE0, 0x4F]),
 ]
 
 
 class K806MacroStudioApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("K806 Macro Studio — Hardware Macro Programmer")
+        self.root.title(tr("app.window_title"))
         try:
             self._dpi_scale = max(1.0, min(1.75, self.root.winfo_fpixels("1i") / 96.0))
         except Exception:
@@ -164,7 +166,7 @@ class K806MacroStudioApp:
             except Exception:
                 pass
 
-        self.dev = K806Device()
+        self.dev = K806Device(tr=tr)
         self._selected_device_path: Optional[str] = None
         self._device_key_maps: Dict[str, Dict[int, int]] = {}
         self.profiles: Dict[int, Dict[int, KeyBinding]] = {
@@ -315,7 +317,7 @@ class K806MacroStudioApp:
             left_hdr, text="K806 Macro Studio", bg=C_CARD, fg=C_TEXT, font=("Segoe UI", 13, "bold")
         ).pack(anchor="w")
         self.lbl_conn = tk.Label(
-            left_hdr, text="○ Searching for K806 pad...", bg=C_CARD, fg=C_AMBER, font=("Segoe UI", 9)
+            left_hdr, text=tr("conn.searching"), bg=C_CARD, fg=C_AMBER, font=("Segoe UI", 9)
         )
         self.lbl_conn.pack(anchor="w")
 
@@ -326,7 +328,7 @@ class K806MacroStudioApp:
         for idx, pid in enumerate(PROFILE_IDS):
             b = self._mk_btn(
                 prof_bar,
-                f"Profile {idx + 1}",
+                tr("profile.tab", idx=idx + 1),
                 lambda p=pid: self._select_profile(p),
                 bg=C_ACCENT_DARK if pid == self.active_profile else C_CARD2,
                 fg="#FFFFFF" if pid == self.active_profile else C_MUTED,
@@ -342,18 +344,18 @@ class K806MacroStudioApp:
         right_hdr.pack(side="right", padx=14)
 
         self.btn_devices = self._mk_btn(
-            right_hdr, "🔌 Devices", self._open_devices_dialog, bg=C_CARD2, fg=C_TEXT, hover="#2B3648", padx=9
+            right_hdr, tr("btn.devices"), self._open_devices_dialog, bg=C_CARD2, fg=C_TEXT, hover="#2B3648", padx=9
         )
         self.btn_devices.pack(side="left", padx=(0, 6))
 
         self.btn_read = self._mk_btn(
-            right_hdr, "↻ Read Pad", self._read_from_pad_async, bg=C_CARD2, fg=C_TEXT, hover="#2B3648", padx=10
+            right_hdr, tr("btn.read_pad"), self._read_from_pad_async, bg=C_CARD2, fg=C_TEXT, hover="#2B3648", padx=10
         )
         self.btn_read.pack(side="left", padx=(0, 6))
 
         self.btn_flash = self._mk_btn(
             right_hdr,
-            "⚡ Flash to Pad",
+            tr("btn.flash_pad"),
             self._flash_to_pad_async,
             bg=C_GREEN,
             fg="#FFFFFF",
@@ -379,12 +381,12 @@ class K806MacroStudioApp:
 
         pad_hdr = tk.Frame(pad_card, bg=C_CARD)
         pad_hdr.pack(fill="x", padx=14, pady=(10, 4))
-        tk.Label(pad_hdr, text="K806 8-KEY LAYOUT", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
+        tk.Label(pad_hdr, text=tr("pad.header"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
             side="left"
         )
         self.btn_calibrate = self._mk_btn(
             pad_hdr,
-            "🎯 Calibrate Keys",
+            tr("btn.calibrate"),
             self._open_calibrate_dialog,
             bg=C_CARD2,
             fg=C_ACCENT,
@@ -409,11 +411,11 @@ class K806MacroStudioApp:
         leg = tk.Frame(pad_card, bg=C_CARD)
         leg.pack(fill="x", padx=14, pady=(0, 10))
         for name, col in [
-            ("Macro", C_ACCENT),
-            ("Single Key", C_INDIGO),
-            ("Media", C_AMBER),
-            ("Mouse", C_ROSE),
-            ("Off", "#64748B"),
+            (tr("legend.macro"), C_ACCENT),
+            (tr("legend.single"), C_INDIGO),
+            (tr("legend.media"), C_AMBER),
+            (tr("legend.mouse"), C_ROSE),
+            (tr("legend.off"), "#64748B"),
         ]:
             f = tk.Frame(leg, bg=C_CARD)
             f.pack(side="left", padx=(0, 10))
@@ -425,13 +427,13 @@ class K806MacroStudioApp:
         meta_card.pack(fill="x", pady=(10, 0))
 
         self.lbl_sel_title = tk.Label(
-            meta_card, text="Selected: Key 1", bg=C_CARD, fg=C_ACCENT, font=("Segoe UI", 10, "bold")
+            meta_card, text=tr("sel.title_init", key=1), bg=C_CARD, fg=C_ACCENT, font=("Segoe UI", 10, "bold")
         )
         self.lbl_sel_title.pack(anchor="w", padx=14, pady=(10, 6))
 
         lbl_row = tk.Frame(meta_card, bg=C_CARD)
         lbl_row.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(lbl_row, text="Custom Name:", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(lbl_row, text=tr("sel.custom_name"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left")
         self.var_key_label = tk.StringVar()
         self.var_key_label.trace_add("write", lambda *_: self._on_label_change())
         ent_lbl = tk.Entry(
@@ -452,7 +454,7 @@ class K806MacroStudioApp:
         self.var_led_react = tk.BooleanVar(value=True)
         tk.Checkbutton(
             opt_row,
-            text="Flash key LED on press",
+            text=tr("sel.led_react"),
             variable=self.var_led_react,
             command=self._on_led_react_toggle,
             bg=C_CARD,
@@ -465,7 +467,7 @@ class K806MacroStudioApp:
 
         self._mk_btn(
             opt_row,
-            "Copy Key →",
+            tr("btn.copy_key"),
             self._copy_key_dialog,
             bg=C_CARD2,
             fg=C_MUTED,
@@ -481,7 +483,7 @@ class K806MacroStudioApp:
 
         mem_top = tk.Frame(mem_card, bg=C_CARD)
         mem_top.pack(fill="x", padx=14, pady=(10, 4))
-        tk.Label(mem_top, text="ONBOARD EEPROM MEMORY", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
+        tk.Label(mem_top, text=tr("mem.header"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
             side="left"
         )
         self.lbl_mem = tk.Label(mem_top, text="0 / 3,064 B", bg=C_CARD, fg=C_TEXT, font=("Consolas", 9))
@@ -495,25 +497,25 @@ class K806MacroStudioApp:
         # Presets & Backup Card
         tools_card = tk.Frame(left_col, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1)
         tools_card.pack(fill="x", pady=(10, 0))
-        tk.Label(tools_card, text="PRESETS & SAFETY", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
+        tk.Label(tools_card, text=tr("tools.header"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")).pack(
             anchor="w", padx=14, pady=(10, 6)
         )
 
         g1 = tk.Frame(tools_card, bg=C_CARD)
         g1.pack(fill="x", padx=14, pady=(0, 6))
-        self._mk_btn(g1, "💾 Save Preset", self._save_preset, padx=10, pady=5).pack(
+        self._mk_btn(g1, tr("btn.save_preset"), self._save_preset, padx=10, pady=5).pack(
             side="left", fill="x", expand=True, padx=(0, 4)
         )
-        self._mk_btn(g1, "📂 Load Preset", self._load_preset, padx=10, pady=5).pack(
+        self._mk_btn(g1, tr("btn.load_preset"), self._load_preset, padx=10, pady=5).pack(
             side="left", fill="x", expand=True, padx=(4, 0)
         )
 
         g2 = tk.Frame(tools_card, bg=C_CARD)
         g2.pack(fill="x", padx=14, pady=(0, 12))
-        self._mk_btn(g2, "↺ Reset Profile (1-8)", self._reset_current_profile, padx=10, pady=5).pack(
+        self._mk_btn(g2, tr("btn.reset_profile"), self._reset_current_profile, padx=10, pady=5).pack(
             side="left", fill="x", expand=True, padx=(0, 4)
         )
-        self._mk_btn(g2, "🛡 Restore Backup", self._restore_backup_async, padx=10, pady=5).pack(
+        self._mk_btn(g2, tr("btn.restore_backup"), self._restore_backup_async, padx=10, pady=5).pack(
             side="left", fill="x", expand=True, padx=(4, 0)
         )
 
@@ -538,7 +540,7 @@ class K806MacroStudioApp:
 
         self.lbl_status = tk.Label(
             bot,
-            text="Ready — Select a key, record or pick an action, then click ⚡ Flash to K806 Pad.",
+            text=tr("status.ready"),
             bg=C_CARD,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -556,7 +558,7 @@ class K806MacroStudioApp:
 
     def _build_tab_recorder(self) -> None:
         tab = tk.Frame(self.notebook, bg=C_CARD)
-        self.notebook.add(tab, text=" ● Record Macro ")
+        self.notebook.add(tab, text=tr("tab.record"))
 
         # Top Recording Controls
         ctrl = tk.Frame(tab, bg=C_CARD2, highlightbackground=C_BORDER, highlightthickness=1)
@@ -567,7 +569,7 @@ class K806MacroStudioApp:
 
         self.btn_record = self._mk_btn(
             row1,
-            "●  Start Recording",
+            tr("rec.start"),
             self._toggle_recording,
             bg=C_RED,
             fg="#FFFFFF",
@@ -580,7 +582,7 @@ class K806MacroStudioApp:
 
         self.lbl_rec_banner = tk.Label(
             row1,
-            text="Click Start, type your macro anywhere, then click Stop (or press Pause).",
+            text=tr("rec.banner_idle"),
             bg=C_CARD2,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -595,7 +597,7 @@ class K806MacroStudioApp:
         self.var_real_timing = tk.BooleanVar(value=True)
         tk.Checkbutton(
             row2,
-            text="Record real delays",
+            text=tr("rec.real_timing"),
             variable=self.var_real_timing,
             bg=C_CARD2,
             fg=C_TEXT,
@@ -605,7 +607,7 @@ class K806MacroStudioApp:
             font=("Segoe UI", 9),
         ).pack(side="left")
 
-        tk.Label(row2, text="Default (ms):", bg=C_CARD2, fg=C_MUTED, font=("Segoe UI", 9)).pack(
+        tk.Label(row2, text=tr("rec.default_ms"), bg=C_CARD2, fg=C_MUTED, font=("Segoe UI", 9)).pack(
             side="left", padx=(10, 4)
         )
         self.var_fixed_delay = tk.IntVar(value=20)
@@ -626,7 +628,7 @@ class K806MacroStudioApp:
         self.var_cap_mouse = tk.BooleanVar(value=False)
         tk.Checkbutton(
             row2,
-            text="Capture mouse clicks",
+            text=tr("rec.cap_mouse"),
             variable=self.var_cap_mouse,
             bg=C_CARD2,
             fg=C_TEXT,
@@ -639,7 +641,7 @@ class K806MacroStudioApp:
         self.var_append_rec = tk.BooleanVar(value=False)
         tk.Checkbutton(
             row2,
-            text="Append to existing",
+            text=tr("rec.append"),
             variable=self.var_append_rec,
             bg=C_CARD2,
             fg=C_TEXT,
@@ -652,22 +654,22 @@ class K806MacroStudioApp:
         # Loop mode & repeat bar
         loop_row = tk.Frame(tab, bg=C_CARD)
         loop_row.pack(fill="x", padx=6, pady=(0, 6))
-        tk.Label(loop_row, text="Playback Mode:", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9, "bold")).pack(
+        tk.Label(loop_row, text=tr("rec.playback_mode"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9, "bold")).pack(
             side="left"
         )
-        self.var_loop_mode = tk.StringVar(value="Play N times")
-        cb_loop = ttk.Combobox(
+        self.var_loop_mode = tk.StringVar(value=tr("rec.loop_n"))
+        self.cb_loop = ttk.Combobox(
             loop_row,
             textvariable=self.var_loop_mode,
-            values=["Play N times", "Repeat while held", "Toggle (press start / press stop)"],
+            values=[tr("rec.loop_n"), tr("rec.loop_hold"), tr("rec.loop_toggle")],
             state="readonly",
-            width=28,
+            width=30,
             style="Dark.TCombobox",
         )
-        cb_loop.pack(side="left", padx=8)
-        cb_loop.bind("<<ComboboxSelected>>", lambda _e: self._on_loop_settings_change())
+        self.cb_loop.pack(side="left", padx=8)
+        self.cb_loop.bind("<<ComboboxSelected>>", lambda _e: self._on_loop_settings_change())
 
-        tk.Label(loop_row, text="Times:", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left", padx=(8, 4))
+        tk.Label(loop_row, text=tr("rec.times"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left", padx=(8, 4))
         self.var_repeat = tk.IntVar(value=1)
         self.spin_repeat = tk.Spinbox(
             loop_row,
@@ -692,10 +694,10 @@ class K806MacroStudioApp:
 
         cols = ("idx", "action", "key", "delay")
         self.tree = ttk.Treeview(tree_frame, columns=cols, show="headings", style="Dark.Treeview", selectmode="extended")
-        self.tree.heading("idx", text="#")
-        self.tree.heading("action", text="Action")
-        self.tree.heading("key", text="Key / Mouse")
-        self.tree.heading("delay", text="Delay After (ms)")
+        self.tree.heading("idx", text=tr("tree.col_idx"))
+        self.tree.heading("action", text=tr("tree.col_action"))
+        self.tree.heading("key", text=tr("tree.col_key"))
+        self.tree.heading("delay", text=tr("tree.col_delay"))
         self.tree.column("idx", width=46, anchor="center", stretch=False)
         self.tree.column("action", width=120, anchor="w", stretch=False)
         self.tree.column("key", width=210, anchor="w", stretch=True)
@@ -711,21 +713,21 @@ class K806MacroStudioApp:
         # Step Editor Toolbar
         bar = tk.Frame(tab, bg=C_CARD)
         bar.pack(fill="x", padx=6, pady=(0, 6))
-        self._mk_btn(bar, "⏱ Delays", self._normalize_delays, padx=7, pady=4).pack(side="left", padx=(0, 4))
-        self._mk_btn(bar, "✎ Edit", self._edit_selected_delay, padx=7, pady=4).pack(side="left", padx=(0, 4))
-        self._mk_btn(bar, "+ Wait", self._insert_delay_step, padx=7, pady=4).pack(side="left", padx=(0, 4))
-        self._mk_btn(bar, "+ L-Click", lambda: self._insert_mouse_click(HID_MOUSE_LEFT), padx=7, pady=4).pack(
+        self._mk_btn(bar, tr("btn.delays"), self._normalize_delays, padx=7, pady=4).pack(side="left", padx=(0, 4))
+        self._mk_btn(bar, tr("btn.edit"), self._edit_selected_delay, padx=7, pady=4).pack(side="left", padx=(0, 4))
+        self._mk_btn(bar, tr("btn.wait"), self._insert_delay_step, padx=7, pady=4).pack(side="left", padx=(0, 4))
+        self._mk_btn(bar, tr("btn.lclick"), lambda: self._insert_mouse_click(HID_MOUSE_LEFT), padx=7, pady=4).pack(
             side="left", padx=(0, 4)
         )
-        self._mk_btn(bar, "+ R-Click", lambda: self._insert_mouse_click(HID_MOUSE_RIGHT), padx=7, pady=4).pack(
+        self._mk_btn(bar, tr("btn.rclick"), lambda: self._insert_mouse_click(HID_MOUSE_RIGHT), padx=7, pady=4).pack(
             side="left", padx=(0, 4)
         )
         self._mk_btn(bar, "↑", lambda: self._move_step(-1), padx=6, pady=4).pack(side="left", padx=(0, 2))
         self._mk_btn(bar, "↓", lambda: self._move_step(1), padx=6, pady=4).pack(side="left", padx=(0, 4))
-        self._mk_btn(bar, "✕ Del", self._delete_selected_steps, padx=7, pady=4, fg="#FCA5A5").pack(
+        self._mk_btn(bar, tr("btn.del"), self._delete_selected_steps, padx=7, pady=4, fg="#FCA5A5").pack(
             side="left", padx=(0, 4)
         )
-        self._mk_btn(bar, "Clear", self._clear_macro_steps, padx=7, pady=4, fg="#FCA5A5").pack(side="right")
+        self._mk_btn(bar, tr("btn.clear"), self._clear_macro_steps, padx=7, pady=4, fg="#FCA5A5").pack(side="right")
 
     # ------------------------------------------------------------------
     # Tab 2: Quick Shortcut / Chord Capture + Presets
@@ -733,14 +735,14 @@ class K806MacroStudioApp:
 
     def _build_tab_shortcut(self) -> None:
         tab = tk.Frame(self.notebook, bg=C_CARD)
-        self.notebook.add(tab, text=" ⚡ Shortcut ")
+        self.notebook.add(tab, text=tr("tab.shortcut"))
 
         box = tk.Frame(tab, bg=C_CARD2, highlightbackground=C_BORDER, highlightthickness=1)
         box.pack(fill="x", padx=6, pady=(8, 12))
 
         tk.Label(
             box,
-            text="INSTANT KEYBOARD SHORTCUT CAPTURE",
+            text=tr("sc.header"),
             bg=C_CARD2,
             fg=C_MUTED,
             font=("Segoe UI", 8, "bold"),
@@ -748,7 +750,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             box,
-            text="Click below and press any combo (like Ctrl+Shift+S, Win+Shift+S, or Alt+F4). Keys are safely swallowed while capturing.",
+            text=tr("sc.desc"),
             bg=C_CARD2,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -761,7 +763,7 @@ class K806MacroStudioApp:
 
         self.btn_cap_chord = self._mk_btn(
             cap_row,
-            "🎯  Click & Press Shortcut...",
+            tr("sc.btn_idle"),
             self._start_chord_capture,
             bg=C_ACCENT_DARK,
             fg="#FFFFFF",
@@ -783,7 +785,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             tab,
-            text="ONE-CLICK COMMON SHORTCUTS",
+            text=tr("sc.common_header"),
             bg=C_CARD,
             fg=C_MUTED,
             font=("Segoe UI", 8, "bold"),
@@ -794,8 +796,9 @@ class K806MacroStudioApp:
         for i in range(4):
             grid.columnconfigure(i, weight=1)
 
-        for idx, (label, codes) in enumerate(QUICK_SHORTCUTS):
+        for idx, (sc_key, codes) in enumerate(QUICK_SHORTCUTS):
             r, c = divmod(idx, 4)
+            label = tr(sc_key)
             b = self._mk_btn(
                 grid,
                 label,
@@ -815,11 +818,11 @@ class K806MacroStudioApp:
 
     def _build_tab_text(self) -> None:
         tab = tk.Frame(self.notebook, bg=C_CARD)
-        self.notebook.add(tab, text=" ⌨ Type Text ")
+        self.notebook.add(tab, text=tr("tab.text"))
 
         tk.Label(
             tab,
-            text="TYPE ANY TEXT SNIPPET WITH ONE PRESS",
+            text=tr("txt.header"),
             bg=C_CARD,
             fg=C_MUTED,
             font=("Segoe UI", 8, "bold"),
@@ -827,7 +830,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             tab,
-            text="Great for emails, code templates, terminal commands, signatures, or passwords (US QWERTY ASCII).",
+            text=tr("txt.desc"),
             bg=C_CARD,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -855,7 +858,7 @@ class K806MacroStudioApp:
         self.var_txt_enter = tk.BooleanVar(value=False)
         tk.Checkbutton(
             opts,
-            text="Press Enter at the end",
+            text=tr("txt.press_enter"),
             variable=self.var_txt_enter,
             command=self._update_text_preview,
             bg=C_CARD,
@@ -866,7 +869,7 @@ class K806MacroStudioApp:
             font=("Segoe UI", 9),
         ).pack(side="left")
 
-        tk.Label(opts, text="Key delay (ms):", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(
+        tk.Label(opts, text=tr("txt.key_delay"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 9)).pack(
             side="left", padx=(18, 6)
         )
         self.var_txt_delay = tk.IntVar(value=16)
@@ -885,14 +888,14 @@ class K806MacroStudioApp:
             font=("Consolas", 9),
         ).pack(side="left")
 
-        self.lbl_txt_stats = tk.Label(tab, text="0 characters → 0 hardware events", bg=C_CARD, fg=C_MUTED, font=("Consolas", 9))
+        self.lbl_txt_stats = tk.Label(tab, text=tr("txt.stats_init"), bg=C_CARD, fg=C_MUTED, font=("Consolas", 9))
         self.lbl_txt_stats.pack(anchor="w", padx=8, pady=(0, 10))
 
         act = tk.Frame(tab, bg=C_CARD)
         act.pack(fill="x", padx=8)
         self.btn_apply_text = self._mk_btn(
             act,
-            "✓  Apply Text Macro to Selected Key",
+            tr("txt.btn_apply_init"),
             self._apply_text_macro,
             bg=C_ACCENT_DARK,
             fg="#FFFFFF",
@@ -909,7 +912,7 @@ class K806MacroStudioApp:
 
     def _build_tab_single(self) -> None:
         tab = tk.Frame(self.notebook, bg=C_CARD)
-        self.notebook.add(tab, text=" 🔑 Single Key ")
+        self.notebook.add(tab, text=tr("tab.single"))
 
         cap = tk.Frame(tab, bg=C_CARD2, highlightbackground=C_BORDER, highlightthickness=1)
         cap.pack(fill="x", padx=6, pady=(8, 12))
@@ -919,7 +922,7 @@ class K806MacroStudioApp:
 
         self.btn_cap_single = self._mk_btn(
             row,
-            "🎯  Press Any Key to Bind...",
+            tr("single.btn_idle"),
             self._start_single_key_capture,
             bg=C_INDIGO,
             fg="#FFFFFF",
@@ -930,7 +933,7 @@ class K806MacroStudioApp:
         )
         self.btn_cap_single.pack(side="left")
 
-        tk.Label(row, text="or pick:", bg=C_CARD2, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left", padx=(14, 6))
+        tk.Label(row, text=tr("single.or_pick"), bg=C_CARD2, fg=C_MUTED, font=("Segoe UI", 9)).pack(side="left", padx=(14, 6))
         all_keys = [(code, name) for code, name in sorted(HID_NAMES.items()) if 0x04 <= code <= 0xE7]
         self._single_key_list = all_keys
         self.var_single_combo = tk.StringVar()
@@ -948,7 +951,7 @@ class K806MacroStudioApp:
         # F13-F24 Dedicated Macro Keys section
         tk.Label(
             tab,
-            text="DEDICATED EXTRA KEYS (F13 – F24)  •  Ideal for OBS, Discord, AutoHotkey & Streamers",
+            text=tr("single.f13_header"),
             bg=C_CARD,
             fg=C_INDIGO,
             font=("Segoe UI", 8, "bold"),
@@ -974,7 +977,7 @@ class K806MacroStudioApp:
 
         # Standard quick keys
         tk.Label(
-            tab, text="QUICK STANDARD KEYS", bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")
+            tab, text=tr("single.quick_header"), bg=C_CARD, fg=C_MUTED, font=("Segoe UI", 8, "bold")
         ).pack(anchor="w", padx=8, pady=(4, 6))
 
         q_keys = [
@@ -1006,10 +1009,10 @@ class K806MacroStudioApp:
 
     def _build_tab_media_mouse(self) -> None:
         tab = tk.Frame(self.notebook, bg=C_CARD)
-        self.notebook.add(tab, text=" 🎵 Media & Mouse ")
+        self.notebook.add(tab, text=tr("tab.media_mouse"))
 
         tk.Label(
-            tab, text="NATIVE HARDWARE MEDIA KEYS", bg=C_CARD, fg=C_AMBER, font=("Segoe UI", 8, "bold")
+            tab, text=tr("mm.media_header"), bg=C_CARD, fg=C_AMBER, font=("Segoe UI", 8, "bold")
         ).pack(anchor="w", padx=8, pady=(10, 6))
 
         m_grid = tk.Frame(tab, bg=C_CARD)
@@ -1020,7 +1023,7 @@ class K806MacroStudioApp:
             r, c = divmod(idx, 4)
             self._mk_btn(
                 m_grid,
-                label,
+                tr(f"media.{mid}", default=label),
                 lambda m=mid: self._apply_media_key(m),
                 bg=C_CARD2,
                 fg=C_TEXT,
@@ -1030,7 +1033,7 @@ class K806MacroStudioApp:
             ).grid(row=r, column=c, sticky="nsew", padx=4, pady=4)
 
         tk.Label(
-            tab, text="NATIVE MOUSE & PAD CONTROLS", bg=C_CARD, fg=C_ROSE, font=("Segoe UI", 8, "bold")
+            tab, text=tr("mm.mouse_header"), bg=C_CARD, fg=C_ROSE, font=("Segoe UI", 8, "bold")
         ).pack(anchor="w", padx=8, pady=(4, 6))
 
         ms_grid = tk.Frame(tab, bg=C_CARD)
@@ -1041,7 +1044,7 @@ class K806MacroStudioApp:
             r, c = divmod(idx, 3)
             self._mk_btn(
                 ms_grid,
-                label,
+                tr(f"mouse.{ms_id}", default=label),
                 lambda m=ms_id: self._apply_mouse_key(m),
                 bg=C_CARD2,
                 fg=C_TEXT,
@@ -1052,7 +1055,7 @@ class K806MacroStudioApp:
 
         self._mk_btn(
             tab,
-            "⊘  Disable Selected Key",
+            tr("mm.disable_btn"),
             self._apply_disabled_key,
             bg="#261D22",
             fg="#FCA5A5",
@@ -1136,7 +1139,7 @@ class K806MacroStudioApp:
             c.create_oval(x2 - 17, y1 + 10, x2 - 10, y1 + 17, fill=dot_col, outline="")
 
             # Summary text
-            summary = kb.summary()
+            summary = self._binding_summary(kb)
             if len(summary) > 22:
                 summary = summary[:20] + "…"
             c.create_text(
@@ -1151,7 +1154,7 @@ class K806MacroStudioApp:
 
             # Loop badge for looping macros
             if kb.mode == "macro" and kb.loop_mode in (1, 2):
-                tag = "HOLD" if kb.loop_mode == 1 else "TOGGLE"
+                tag = tr("pad.tag_hold") if kb.loop_mode == 1 else tr("pad.tag_toggle")
                 c.create_text((x1 + x2) // 2, y2 - 13, text=tag, fill=C_AMBER, font=("Consolas", 6, "bold"))
 
     def _hit_test_key(self, x: int, y: int) -> Optional[int]:
@@ -1186,9 +1189,32 @@ class K806MacroStudioApp:
     def _cur_binding(self) -> KeyBinding:
         return self.profiles[self.active_profile][self.selected_key]
 
+    def _binding_summary(self, kb: KeyBinding) -> str:
+        if kb.label.strip():
+            return kb.label.strip()
+        if kb.mode == "disabled":
+            return tr("summary.disabled")
+        if kb.mode == "single":
+            return tr("summary.key", key=hid_name(self.selected_key if kb.hid_code is None else kb.hid_code))
+        if kb.mode == "media":
+            default_lbl = MEDIA_KEYS.get(kb.media_id, (0, kb.media_id))[1]
+            return tr(f"media.{kb.media_id}", default=default_lbl)
+        if kb.mode == "mouse":
+            default_lbl = MOUSE_DIRECT_KEYS.get(kb.mouse_id, (0, kb.mouse_id))[1]
+            return tr(f"mouse.{kb.mouse_id}", default=default_lbl)
+        if kb.mode == "macro":
+            if kb.source_text:
+                return kb.summary()
+            from k806_hid import detect_chord_label
+            chord = detect_chord_label(kb.events)
+            if chord:
+                return chord
+            return tr("summary.macro_steps", count=len(kb.events))
+        return tr("summary.unset")
+
     def _mark_dirty(self, dirty: bool = True) -> None:
         self.dirty = dirty
-        self.lbl_dirty.configure(text="● Unsaved changes (click Flash)" if dirty else "✓ Synced with pad")
+        self.lbl_dirty.configure(text=tr("pad.dirty") if dirty else tr("pad.synced"))
         self.lbl_dirty.configure(fg=C_AMBER if dirty else C_GREEN)
         self._draw_pad()
         self._update_memory_meter()
@@ -1202,11 +1228,12 @@ class K806MacroStudioApp:
             btn.configure(bg=btn._base_bg, fg="#FFFFFF" if sel else C_MUTED)
         self._draw_pad()
         self._load_key_into_editor()
-        self._set_status(f"Switched to {PROFILE_NAMES[pid]}. Click ⚡ Flash to apply on pad.")
+        prof_name = tr(f"profile.name.{pid}", default=PROFILE_NAMES[pid])
+        self._set_status(tr("status.switched_profile", profile=prof_name))
 
     def _load_key_into_editor(self) -> None:
         kb = self._cur_binding()
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
 
         self._suppress_label_trace = True
         self.var_key_label.set(kb.label)
@@ -1214,7 +1241,7 @@ class K806MacroStudioApp:
         self.var_led_react.set(kb.led_reactive)
 
         # Populate macro treeview & loop controls
-        loop_names = ["Play N times", "Repeat while held", "Toggle (press start / press stop)"]
+        loop_names = [tr("rec.loop_n"), tr("rec.loop_hold"), tr("rec.loop_toggle")]
         self.var_loop_mode.set(loop_names[min(2, max(0, kb.loop_mode))])
         self.var_repeat.set(max(1, kb.repeat_count))
         self.spin_repeat.configure(state="normal" if kb.loop_mode == 0 else "disabled")
@@ -1244,19 +1271,19 @@ class K806MacroStudioApp:
         kb = self._cur_binding()
         for i, ev in enumerate(kb.events):
             if ev.kind == "down":
-                act = "▼ Press"
+                act = tr("tree.act_down")
                 kstr = hid_name(ev.code)
             elif ev.kind == "up":
-                act = "▲ Release"
+                act = tr("tree.act_up")
                 kstr = hid_name(ev.code)
             elif ev.kind == "delay":
-                act = "⏱ Delay"
+                act = tr("tree.act_delay")
                 kstr = "—"
             elif ev.kind == "wheel_up":
-                act = "⇅ Scroll Up"
+                act = tr("tree.act_wheel_up")
                 kstr = f"x{ev.count}"
             else:
-                act = "⇅ Scroll Down"
+                act = tr("tree.act_wheel_down")
                 kstr = f"x{ev.count}"
             self.tree.insert("", "end", iid=str(i), values=(i + 1, act, kstr, f"{ev.delay_ms} ms"))
 
@@ -1265,7 +1292,7 @@ class K806MacroStudioApp:
             return
         kb = self._cur_binding()
         kb.label = self.var_key_label.get()
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._draw_pad()
         self._save_meta()
 
@@ -1275,13 +1302,8 @@ class K806MacroStudioApp:
 
     def _on_loop_settings_change(self) -> None:
         kb = self._cur_binding()
-        val = self.var_loop_mode.get()
-        if val.startswith("Repeat"):
-            kb.loop_mode = 1
-        elif val.startswith("Toggle"):
-            kb.loop_mode = 2
-        else:
-            kb.loop_mode = 0
+        idx = self.cb_loop.current()
+        kb.loop_mode = idx if idx in (0, 1, 2) else 0
         try:
             kb.repeat_count = max(1, min(65535, int(self.var_repeat.get())))
         except Exception:
@@ -1298,7 +1320,7 @@ class K806MacroStudioApp:
             self.lbl_mem.configure(text=f"{used:,} / {max_bytes:,} B ({pct:.0f}%)", fg=C_AMBER if pct > 85 else C_TEXT)
             self.mem_bar["value"] = pct
         except ValueError as ex:
-            self.lbl_mem.configure(text="EEPROM FULL!", fg=C_RED)
+            self.lbl_mem.configure(text=tr("mem.full"), fg=C_RED)
             self.mem_bar["value"] = 100
             self._set_status(str(ex))
 
@@ -1341,9 +1363,9 @@ class K806MacroStudioApp:
         )
         self.recorder.start()
         self.btn_record._base_bg = "#991B1B"
-        self.btn_record.configure(text="■  Stop Recording (Pause)", bg="#991B1B")
-        self.lbl_rec_banner.configure(text="● RECORDING LIVE — Type your keys now...", fg=C_RED)
-        self._set_status("Recording macro for Key %d... Press Pause or click Stop when done." % self.selected_key)
+        self.btn_record.configure(text=tr("rec.stop"), bg="#991B1B")
+        self.lbl_rec_banner.configure(text=tr("rec.banner_live"), fg=C_RED)
+        self._set_status(tr("status.recording", key=self.selected_key))
         self._pulse_rec_banner()
 
     def _pulse_rec_banner(self) -> None:
@@ -1378,23 +1400,23 @@ class K806MacroStudioApp:
         ev = MacroEvent(kind=kind, code=code, delay_ms=default_d)
         kb.events.append(ev)
         idx = len(kb.events) - 1
-        act = "▼ Press" if kind == "down" else ("▲ Release" if kind == "up" else kind)
+        act = tr("tree.act_down") if kind == "down" else (tr("tree.act_up") if kind == "up" else kind)
         self.tree.insert("", "end", iid=str(idx), values=(idx + 1, act, hid_name(code), f"{ev.delay_ms} ms"))
         self.tree.see(str(idx))
-        self.lbl_rec_banner.configure(text=f"● RECORDING — {len(kb.events)} steps (last: {hid_name(code)})")
+        self.lbl_rec_banner.configure(text=tr("rec.banner_steps", count=len(kb.events), key=hid_name(code)))
 
     def _stop_recording(self) -> None:
         if self.recorder:
             self.recorder.stop()
             self.recorder = None
         self.btn_record._base_bg = C_RED
-        self.btn_record.configure(text="●  Start Recording", bg=C_RED)
+        self.btn_record.configure(text=tr("rec.start"), bg=C_RED)
         kb = self._cur_binding()
         self.lbl_rec_banner.configure(
-            text=f"Recorded {len(kb.events)} steps for Key {self.selected_key}. Edit below or click ⚡ Flash!",
+            text=tr("rec.banner_done", count=len(kb.events), key=self.selected_key),
             fg=C_GREEN if kb.events else C_MUTED,
         )
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
 
     # ------------------------------------------------------------------
@@ -1406,8 +1428,8 @@ class K806MacroStudioApp:
         if not kb.events:
             return
         val = simpledialog.askinteger(
-            "Set All Delays",
-            "Set delay after every step (ms, multiples of 4ms):",
+            tr("dlg.norm_delays_title"),
+            tr("dlg.norm_delays_msg"),
             initialvalue=20,
             minvalue=4,
             maxvalue=5000,
@@ -1428,8 +1450,8 @@ class K806MacroStudioApp:
         kb = self._cur_binding()
         idx = int(sel[0])
         val = simpledialog.askinteger(
-            "Edit Delay",
-            f"Delay after step #{idx + 1} (ms):",
+            tr("dlg.edit_delay_title"),
+            tr("dlg.edit_delay_msg", step=idx + 1),
             initialvalue=kb.events[idx].delay_ms,
             minvalue=4,
             maxvalue=10000,
@@ -1445,8 +1467,8 @@ class K806MacroStudioApp:
 
     def _insert_delay_step(self) -> None:
         val = simpledialog.askinteger(
-            "Insert Wait / Delay",
-            "Pause duration in milliseconds (e.g. 500 = 0.5 sec):",
+            tr("dlg.insert_wait_title"),
+            tr("dlg.insert_wait_msg"),
             initialvalue=200,
             minvalue=4,
             maxvalue=10000,
@@ -1513,8 +1535,8 @@ class K806MacroStudioApp:
 
     def _start_chord_capture(self) -> None:
         self._stop_all_captures()
-        self.btn_cap_chord.configure(text="Listening... Press Shortcut Now!", bg=C_RED)
-        self.lbl_chord_preview.configure(text="Waiting for keys...")
+        self.btn_cap_chord.configure(text=tr("sc.btn_listening"), bg=C_RED)
+        self.lbl_chord_preview.configure(text=tr("sc.waiting"))
 
         def on_upd(codes: List[int]):
             txt = " + ".join(hid_name(c) for c in codes)
@@ -1528,7 +1550,7 @@ class K806MacroStudioApp:
 
     def _finish_chord_capture(self, codes: List[int]) -> None:
         self.capturer = None
-        self.btn_cap_chord.configure(text="🎯  Click & Press Shortcut...", bg=C_ACCENT_DARK)
+        self.btn_cap_chord.configure(text=tr("sc.btn_idle"), bg=C_ACCENT_DARK)
         if not codes:
             self.lbl_chord_preview.configure(text="")
             return
@@ -1551,10 +1573,10 @@ class K806MacroStudioApp:
         self.lbl_chord_preview.configure(text=" + ".join(hid_name(c) for c in codes))
         self._refresh_macro_tree()
         self._update_text_preview()
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
         self._save_meta()
-        self._set_status(f"Bound Key {self.selected_key} to {'+'.join(hid_name(c) for c in codes)}. Click ⚡ Flash to write to pad.")
+        self._set_status(tr("status.bound_chord", key=self.selected_key, chord="+".join(hid_name(c) for c in codes)))
 
     def _update_text_preview(self) -> None:
         txt = self.txt_snippet.get("1.0", "end-1c")
@@ -1563,9 +1585,9 @@ class K806MacroStudioApp:
         except Exception:
             d = 16
         evs, unsup = build_text_events(txt, key_delay_ms=d, press_enter=self.var_txt_enter.get())
-        msg = f"{len(txt)} chars → {len(evs)} events (~{((2 + len(evs)*2 + 7)//8)*8} B EEPROM)"
+        msg = tr("txt.stats", chars=len(txt), events=len(evs), bytes=((2 + len(evs) * 2 + 7) // 8) * 8)
         if unsup:
-            msg += f"  ⚠ Unsupported chars skipped: {''.join(unsup[:6])}"
+            msg += tr("txt.stats_unsup", chars="".join(unsup[:6]))
         self.lbl_txt_stats.configure(text=msg, fg=C_AMBER if unsup else C_MUTED)
         if hasattr(self, "btn_apply_text"):
             kb = self._cur_binding()
@@ -1574,7 +1596,7 @@ class K806MacroStudioApp:
                 self.btn_apply_text._base_bg = C_AMBER
                 self.btn_apply_text._hover_bg = "#D97706"
                 self.btn_apply_text.configure(
-                    text=f"●  Apply Text Macro to Key {self.selected_key} (Click Before Flash)",
+                    text=tr("txt.btn_apply_pending", key=self.selected_key),
                     bg=C_AMBER,
                     fg="#0D1117",
                 )
@@ -1582,7 +1604,7 @@ class K806MacroStudioApp:
                 self.btn_apply_text._base_bg = C_ACCENT_DARK
                 self.btn_apply_text._hover_bg = "#0369A1"
                 self.btn_apply_text.configure(
-                    text=f"✓  Apply Text Macro to Key {self.selected_key}",
+                    text=tr("txt.btn_apply", key=self.selected_key),
                     bg=C_ACCENT_DARK,
                     fg="#FFFFFF",
                 )
@@ -1590,7 +1612,7 @@ class K806MacroStudioApp:
     def _apply_text_macro(self) -> None:
         txt = self.txt_snippet.get("1.0", "end-1c")
         if not txt and not self.var_txt_enter.get():
-            messagebox.showinfo("Empty Text", "Type some text in the box first.", parent=self.root)
+            messagebox.showinfo(tr("dlg.empty_text_title"), tr("dlg.empty_text_msg"), parent=self.root)
             return
         try:
             d = max(8, int(self.var_txt_delay.get()))
@@ -1598,7 +1620,7 @@ class K806MacroStudioApp:
             d = 16
         evs, unsup = build_text_events(txt, key_delay_ms=d, press_enter=self.var_txt_enter.get())
         if not evs:
-            messagebox.showwarning("No Supported Characters", "Only standard ASCII characters can be typed via USB HID.", parent=self.root)
+            messagebox.showwarning(tr("dlg.no_ascii_title"), tr("dlg.no_ascii_msg"), parent=self.root)
             return
         kb = self._cur_binding()
         kb.mode = "macro"
@@ -1608,14 +1630,14 @@ class K806MacroStudioApp:
         kb.source_text = txt
         self._refresh_macro_tree()
         self._update_text_preview()
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
         self._save_meta()
-        self._set_status(f"Text macro ({len(evs)} steps) assigned to Key {self.selected_key}. Click ⚡ Flash to save to pad.")
+        self._set_status(tr("status.bound_text", count=len(evs), key=self.selected_key))
 
     def _start_single_key_capture(self) -> None:
         self._stop_all_captures()
-        self.btn_cap_single.configure(text="Press Any Key Now...", bg=C_RED)
+        self.btn_cap_single.configure(text=tr("single.btn_listening"), bg=C_RED)
 
         def on_done(codes: List[int]):
             self.root.after(0, lambda: self._finish_single_key_capture(codes))
@@ -1625,7 +1647,7 @@ class K806MacroStudioApp:
 
     def _finish_single_key_capture(self, codes: List[int]) -> None:
         self.capturer = None
-        self.btn_cap_single.configure(text="🎯  Press Any Key to Bind...", bg=C_INDIGO)
+        self.btn_cap_single.configure(text=tr("single.btn_idle"), bg=C_INDIGO)
         if codes:
             self._apply_single_key(codes[0])
 
@@ -1644,9 +1666,9 @@ class K806MacroStudioApp:
             if c == code:
                 self.cb_single.current(idx)
                 break
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
-        self._set_status(f"Bound Key {self.selected_key} to single key {hid_name(code)}.")
+        self._set_status(tr("status.bound_single", key=self.selected_key, name=hid_name(code)))
 
     def _apply_media_key(self, media_id: str) -> None:
         kb = self._cur_binding()
@@ -1654,9 +1676,9 @@ class K806MacroStudioApp:
         kb.media_id = media_id
         kb.events = []
         kb.source_text = ""
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
-        self._set_status(f"Bound Key {self.selected_key} to {MEDIA_KEYS[media_id][1]}.")
+        self._set_status(tr("status.bound_media", key=self.selected_key, name=tr(f"media.{media_id}", default=MEDIA_KEYS[media_id][1])))
 
     def _apply_mouse_key(self, mouse_id: str) -> None:
         kb = self._cur_binding()
@@ -1664,23 +1686,23 @@ class K806MacroStudioApp:
         kb.mouse_id = mouse_id
         kb.events = []
         kb.source_text = ""
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
-        self._set_status(f"Bound Key {self.selected_key} to {MOUSE_DIRECT_KEYS[mouse_id][1]}.")
+        self._set_status(tr("status.bound_mouse", key=self.selected_key, name=tr(f"mouse.{mouse_id}", default=MOUSE_DIRECT_KEYS[mouse_id][1])))
 
     def _apply_disabled_key(self) -> None:
         kb = self._cur_binding()
         kb.mode = "disabled"
         kb.events = []
         kb.source_text = ""
-        self.lbl_sel_title.configure(text=f"Selected: Key {self.selected_key}  •  {kb.summary()}")
+        self.lbl_sel_title.configure(text=tr("sel.title", key=self.selected_key, summary=self._binding_summary(kb)))
         self._mark_dirty()
-        self._set_status(f"Key {self.selected_key} disabled.")
+        self._set_status(tr("status.key_disabled", key=self.selected_key))
 
     def _copy_key_dialog(self) -> None:
         target = simpledialog.askinteger(
-            "Copy Key Binding",
-            f"Copy Key {self.selected_key} to which key number (1–8)?",
+            tr("dlg.copy_key_title"),
+            tr("dlg.copy_key_msg", key=self.selected_key),
             minvalue=1,
             maxvalue=8,
             parent=self.root,
@@ -1688,19 +1710,20 @@ class K806MacroStudioApp:
         if target and target != self.selected_key:
             self.profiles[self.active_profile][target] = copy.deepcopy(self._cur_binding())
             self._mark_dirty()
-            self._set_status(f"Copied Key {self.selected_key} → Key {target}.")
+            self._set_status(tr("status.copied_key", src=self.selected_key, dst=target))
 
     def _reset_current_profile(self) -> None:
+        prof_name = tr(f"profile.name.{self.active_profile}", default=PROFILE_NAMES[self.active_profile])
         if not messagebox.askyesno(
-            "Reset Profile",
-            f"Reset all 8 keys in {PROFILE_NAMES[self.active_profile]} back to factory 1–8?",
+            tr("dlg.reset_profile_title"),
+            tr("dlg.reset_profile_msg", profile=prof_name),
             parent=self.root,
         ):
             return
         self.profiles[self.active_profile] = default_profile_bindings()
         self._load_key_into_editor()
         self._mark_dirty()
-        self._set_status("Profile reset to 1–8. Click ⚡ Flash to apply on pad.")
+        self._set_status(tr("status.profile_reset"))
 
     # ------------------------------------------------------------------
     # Presets & Metadata Persistence
@@ -1777,9 +1800,9 @@ class K806MacroStudioApp:
         path = filedialog.asksaveasfilename(
             parent=self.root,
             initialdir=BACKUP_DIR,
-            title="Save K806 Macro Preset",
+            title=tr("dlg.save_preset_title"),
             defaultextension=".json",
-            filetypes=[("K806 Preset JSON", "*.json")],
+            filetypes=[(tr("dlg.preset_filetype"), "*.json")],
         )
         if not path:
             return
@@ -1794,15 +1817,15 @@ class K806MacroStudioApp:
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
-        self._set_status(f"Saved preset to {os.path.basename(path)}.")
+        self._set_status(tr("status.saved_preset", filename=os.path.basename(path)))
 
     def _load_preset(self) -> None:
         os.makedirs(BACKUP_DIR, exist_ok=True)
         path = filedialog.askopenfilename(
             parent=self.root,
             initialdir=BACKUP_DIR,
-            title="Load K806 Macro Preset",
-            filetypes=[("K806 Preset JSON", "*.json")],
+            title=tr("dlg.load_preset_title"),
+            filetypes=[(tr("dlg.preset_filetype"), "*.json")],
         )
         if not path:
             return
@@ -1821,9 +1844,9 @@ class K806MacroStudioApp:
                 self._load_key_into_editor()
             self._mark_dirty()
             self._save_meta()
-            self._set_status(f"Loaded preset {os.path.basename(path)}. Click ⚡ Flash to apply on pad.")
+            self._set_status(tr("status.loaded_preset", filename=os.path.basename(path)))
         except Exception as ex:
-            messagebox.showerror("Load Error", f"Could not load preset:\n{ex}", parent=self.root)
+            messagebox.showerror(tr("dlg.load_err_title"), tr("dlg.load_err_msg", err=ex), parent=self.root)
 
     # ------------------------------------------------------------------
     # Background USB HID Operations (Read / Flash / Backup / Restore)
@@ -1859,7 +1882,7 @@ class K806MacroStudioApp:
         if self.busy:
             return
         dlg = tk.Toplevel(self.root)
-        dlg.title("K806 Devices & Hardware Diagnostics")
+        dlg.title(tr("dev_dlg.title"))
         dlg.configure(bg=C_BG)
         dlg.geometry(f"{int(590 * self._dpi_scale)}x{int(450 * self._dpi_scale)}")
         dlg.resizable(False, False)
@@ -1873,7 +1896,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             dlg,
-            text="DETECTED K806 / INSTANT MACRO PADS",
+            text=tr("dev_dlg.header"),
             bg=C_BG,
             fg=C_ACCENT,
             font=("Segoe UI", 11, "bold"),
@@ -1881,8 +1904,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             dlg,
-            text="Works with K806 / X806 and compatible Wuxi Instant (VID 30FA / 18F8) 8-key macro pads.\n"
-                 "If you have multiple pads or an Instant mouse connected, pick the exact pad below.",
+            text=tr("dev_dlg.desc"),
             bg=C_BG,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -1926,7 +1948,7 @@ class K806MacroStudioApp:
             lb.delete(0, "end")
             found_devices = K806Device.list_compatible_devices()
             if not found_devices:
-                lb.insert("end", "  No compatible K806 / Instant HID devices found.")
+                lb.insert("end", tr("dev_dlg.none_found"))
             else:
                 sel_idx = 0
                 for idx, d in enumerate(found_devices):
@@ -1940,14 +1962,30 @@ class K806MacroStudioApp:
             conflicts = find_conflicting_stock_processes()
             kb_kb = (self.dev.eeprom_limit + 8) // 1024 if self.dev.is_connected else 0
             usable = max(0, self.dev.eeprom_limit - MACRO_DATA_BASE) if self.dev.is_connected else 0
+            conflict_info = (
+                tr("dev_dlg.diag_conflict_warn", conflicts=", ".join(conflicts))
+                if conflicts
+                else tr("dev_dlg.diag_conflict_ok")
+            )
             lines = [
-                f"App Version   : K806 Macro Studio v2.0",
-                f"Connected     : {'YES' if self.dev.is_connected else 'NO'}",
-                f"Active Device : {self.dev.product or '—'} (VID {self.dev.detected_vid:04X} / PID {self.dev.detected_pid:04X})" if self.dev.is_connected else "Active Device : None",
-                f"EEPROM Size   : {kb_kb} KB (limit 0x{self.dev.eeprom_limit:04X}, {usable:,} B macro space, {self.dev.tick_ms}ms tick)" if self.dev.is_connected else "EEPROM Size   : —",
-                f"Key->Slot Map : {self.dev.key_to_slot}",
-                f"Data Folder   : {APP_DIR}",
-                f"Stock Conflict: {', '.join(conflicts) + ' (CLOSE THIS TO AVOID USB CONFLICTS!)' if conflicts else 'None detected (OK)'}",
+                tr("dev_dlg.diag_app"),
+                tr("dev_dlg.diag_conn", state=tr("dev_dlg.yes") if self.dev.is_connected else tr("dev_dlg.no")),
+                tr(
+                    "dev_dlg.diag_dev",
+                    product=self.dev.product or "—",
+                    vid=f"{self.dev.detected_vid:04X}",
+                    pid=f"{self.dev.detected_pid:04X}",
+                ) if self.dev.is_connected else tr("dev_dlg.diag_dev_none"),
+                tr(
+                    "dev_dlg.diag_eeprom",
+                    kb=kb_kb,
+                    limit=f"{self.dev.eeprom_limit:04X}",
+                    usable=f"{usable:,}",
+                    tick=self.dev.tick_ms,
+                ) if self.dev.is_connected else tr("dev_dlg.diag_eeprom_none"),
+                tr("dev_dlg.diag_map", kmap=self.dev.key_to_slot),
+                tr("dev_dlg.diag_dir", app_dir=APP_DIR),
+                tr("dev_dlg.diag_conflict", info=conflict_info),
             ]
             diag_box.configure(state="normal")
             diag_box.delete("1.0", "end")
@@ -1967,14 +2005,14 @@ class K806MacroStudioApp:
             txt = diag_box.get("1.0", "end-1c")
             dlg.clipboard_clear()
             dlg.clipboard_append(txt)
-            self._set_status("Copied K806 hardware diagnostics to clipboard.")
+            self._set_status(tr("status.diag_copied"))
 
         row = tk.Frame(dlg, bg=C_BG)
         row.pack(fill="x", padx=18, pady=(0, 14))
-        self._mk_btn(row, "⚡ Connect Selected", connect_selected, bg=C_ACCENT_DARK, fg="#FFFFFF", hover="#0369A1", padx=12, pady=6).pack(side="left", padx=(0, 6))
-        self._mk_btn(row, "↻ Rescan USB", refresh, padx=10, pady=6).pack(side="left", padx=(0, 6))
-        self._mk_btn(row, "📋 Copy Diagnostics", copy_diag, padx=10, pady=6).pack(side="left")
-        self._mk_btn(row, "Close", dlg.destroy, bg=C_CARD, fg=C_MUTED, padx=10, pady=6).pack(side="right")
+        self._mk_btn(row, tr("dev_dlg.btn_connect"), connect_selected, bg=C_ACCENT_DARK, fg="#FFFFFF", hover="#0369A1", padx=12, pady=6).pack(side="left", padx=(0, 6))
+        self._mk_btn(row, tr("dev_dlg.btn_rescan"), refresh, padx=10, pady=6).pack(side="left", padx=(0, 6))
+        self._mk_btn(row, tr("dev_dlg.btn_copy"), copy_diag, padx=10, pady=6).pack(side="left")
+        self._mk_btn(row, tr("dev_dlg.btn_close"), dlg.destroy, bg=C_CARD, fg=C_MUTED, padx=10, pady=6).pack(side="right")
 
         refresh()
 
@@ -2014,8 +2052,8 @@ class K806MacroStudioApp:
             return
         if not self.dev.is_connected and not self.dev.connect():
             messagebox.showwarning(
-                "Pad Not Connected",
-                "Connect your K806 pad via USB first, then try Calibrate Keys again.",
+                tr("cal_dlg.not_conn_title"),
+                tr("cal_dlg.not_conn_msg"),
                 parent=self.root,
             )
             return
@@ -2024,7 +2062,7 @@ class K806MacroStudioApp:
         self._stop_button_monitor()
 
         dlg = tk.Toplevel(self.root)
-        dlg.title("Calibrate K806 Physical Key Mapping")
+        dlg.title(tr("cal_dlg.title"))
         dlg.configure(bg=C_BG)
         dlg.geometry(f"{int(540 * self._dpi_scale)}x{int(465 * self._dpi_scale)}")
         dlg.resizable(False, False)
@@ -2050,7 +2088,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             dlg,
-            text="PHYSICAL KEY LAYOUT CALIBRATION",
+            text=tr("cal_dlg.header"),
             bg=C_BG,
             fg=C_ACCENT,
             font=("Segoe UI", 11, "bold"),
@@ -2058,8 +2096,7 @@ class K806MacroStudioApp:
 
         tk.Label(
             dlg,
-            text="If pressing a key on your pad triggers a different position than shown on screen, "
-                 "choose a quick layout preset or run the 8-tap Auto-Detect wizard below.",
+            text=tr("cal_dlg.desc"),
             bg=C_BG,
             fg=C_MUTED,
             font=("Segoe UI", 9),
@@ -2073,7 +2110,7 @@ class K806MacroStudioApp:
 
         lbl_prompt = tk.Label(
             dlg,
-            text="Click 'Start 8-Key Auto-Detect' and tap each highlighted key 1 → 8.",
+            text=tr("cal_dlg.prompt_init"),
             bg=C_BG,
             fg=C_TEXT,
             font=("Segoe UI", 9, "bold"),
@@ -2101,8 +2138,8 @@ class K806MacroStudioApp:
                 bg_c = "#104260" if is_cur else ("#123B2B" if is_done else C_KEY_BG)
                 out_c = C_ACCENT if is_cur else (C_GREEN if is_done else "#2E3A4D")
                 self._round_rect(cal_canvas, x1, y1, x2, y2, r=8, fill=bg_c, outline=out_c, width=2.5 if is_cur else 1.2)
-                cal_canvas.create_text((x1 + x2) // 2, y1 + 19, text=f"Key {k}", fill="#FFFFFF" if is_cur else C_TEXT, font=("Segoe UI", 9, "bold"))
-                sub = "PRESS NOW" if is_cur else (f"Slot {mapped_slot}" if mapped_slot is not None else "—")
+                cal_canvas.create_text((x1 + x2) // 2, y1 + 19, text=tr("cal_dlg.key_label", k=k), fill="#FFFFFF" if is_cur else C_TEXT, font=("Segoe UI", 9, "bold"))
+                sub = tr("cal_dlg.press_now") if is_cur else (tr("cal_dlg.slot_label", slot=mapped_slot) if mapped_slot is not None else "—")
                 sub_col = C_ACCENT if is_cur else (C_GREEN if is_done else C_MUTED)
                 cal_canvas.create_text((x1 + x2) // 2, y1 + 39, text=sub, fill=sub_col, font=("Consolas", 8, "bold"))
 
@@ -2124,7 +2161,7 @@ class K806MacroStudioApp:
         def apply_map_and_reflash(new_map: Dict[int, int], msg: str) -> None:
             stop_wizard_hooks()
             state["probe_flashed"] = False
-            lbl_prompt.configure(text="Applying key map & flashing your macros...", fg=C_AMBER)
+            lbl_prompt.configure(text=tr("cal_dlg.applying"), fg=C_AMBER)
             for b in (btn_start, btn_std, btn_rot, btn_cancel):
                 b.configure(state="disabled")
 
@@ -2143,7 +2180,7 @@ class K806MacroStudioApp:
                     self.root.after(0, done_ui)
                 except Exception as ex:
                     def err_ui():
-                        messagebox.showerror("Calibration Flash Error", str(ex), parent=dlg)
+                        messagebox.showerror(tr("cal_dlg.flash_err_title"), str(ex), parent=dlg)
                         dlg.destroy()
                         self._start_button_monitor()
 
@@ -2157,7 +2194,7 @@ class K806MacroStudioApp:
             if slot in state["new_map"].values():
                 prev_k = [k for k, s in state["new_map"].items() if s == slot][0]
                 lbl_prompt.configure(
-                    text=f"Slot {slot} already mapped to Key {prev_k} — press Key {state['step']} instead!",
+                    text=tr("cal_dlg.dup_slot", slot=slot, prev_k=prev_k, step=state["step"]),
                     fg=C_AMBER,
                 )
                 return
@@ -2166,21 +2203,21 @@ class K806MacroStudioApp:
             state["step"] = k + 1
             draw_cal_pad()
             if state["step"] <= 8:
-                pos_hint = "Top Row" if state["step"] <= 4 else "Bottom Row"
+                pos_hint = tr("cal_dlg.row_top") if state["step"] <= 4 else tr("cal_dlg.row_bottom")
                 lbl_prompt.configure(
-                    text=f"✓ Key {k} → Slot {slot}.  Now press physical Key {state['step']} ({pos_hint})!",
+                    text=tr("cal_dlg.step_next", k=k, slot=slot, next_k=state["step"], pos_hint=pos_hint),
                     fg=C_ACCENT,
                 )
             else:
                 apply_map_and_reflash(
                     dict(state["new_map"]),
-                    "✓ Physical key layout calibrated and all macros re-flashed!",
+                    tr("cal_dlg.done_status"),
                 )
 
         def start_autodetect() -> None:
             for b in (btn_start, btn_std, btn_rot):
                 b.configure(state="disabled")
-            lbl_prompt.configure(text="Preparing pad for key detection (1 sec)...", fg=C_AMBER)
+            lbl_prompt.configure(text=tr("cal_dlg.prep"), fg=C_AMBER)
 
             def prep_worker():
                 try:
@@ -2194,7 +2231,7 @@ class K806MacroStudioApp:
                         state["hid_to_slot"] = hid_to_slot
                         draw_cal_pad()
                         lbl_prompt.configure(
-                            text="Press physical Key 1 (Top-Left) on your K806 pad now!",
+                            text=tr("cal_dlg.press_key1"),
                             fg=C_ACCENT,
                         )
                         lst = ProbeKeyListener(
@@ -2214,7 +2251,7 @@ class K806MacroStudioApp:
                     dlg.after(0, ready_ui)
                 except Exception as ex:
                     def fail_ui():
-                        lbl_prompt.configure(text=f"Error: {ex}", fg=C_RED)
+                        lbl_prompt.configure(text=tr("cal_dlg.err_prefix", err=ex), fg=C_RED)
                         for b in (btn_start, btn_std, btn_rot):
                             b.configure(state="normal")
 
@@ -2226,7 +2263,7 @@ class K806MacroStudioApp:
             stop_wizard_hooks()
             if state["probe_flashed"]:
                 # Restore user's real config before closing so pad isn't left in F13..F21 probe mode
-                apply_map_and_reflash(dict(self.dev.key_to_slot), "Calibration cancelled — original pad macros restored.")
+                apply_map_and_reflash(dict(self.dev.key_to_slot), tr("cal_dlg.cancelled"))
             else:
                 dlg.destroy()
                 self._start_button_monitor()
@@ -2235,7 +2272,7 @@ class K806MacroStudioApp:
         btn_row1.pack(fill="x", padx=18, pady=(0, 8))
         btn_start = self._mk_btn(
             btn_row1,
-            "▶  Start 8-Key Auto-Detect Wizard",
+            tr("cal_dlg.btn_start"),
             start_autodetect,
             bg=C_ACCENT_DARK,
             fg="#FFFFFF",
@@ -2250,22 +2287,22 @@ class K806MacroStudioApp:
         btn_row2.pack(fill="x", padx=18, pady=(0, 8))
         btn_std = self._mk_btn(
             btn_row2,
-            "Standard Layout (LED Right)",
-            lambda: apply_map_and_reflash(dict(DEFAULT_KEY_TO_SLOT), "✓ Applied Standard layout (LED Right) and re-flashed pad."),
+            tr("cal_dlg.btn_std"),
+            lambda: apply_map_and_reflash(dict(DEFAULT_KEY_TO_SLOT), tr("cal_dlg.std_status")),
             padx=10,
             pady=6,
         )
         btn_std.pack(side="left", fill="x", expand=True, padx=(0, 4))
         btn_rot = self._mk_btn(
             btn_row2,
-            "Rotate 180° (LED Left)",
-            lambda: apply_map_and_reflash(dict(ROTATED_180_KEY_TO_SLOT), "✓ Applied Rotated 180° layout (LED Left) and re-flashed pad."),
+            tr("cal_dlg.btn_rot"),
+            lambda: apply_map_and_reflash(dict(ROTATED_180_KEY_TO_SLOT), tr("cal_dlg.rot_status")),
             padx=10,
             pady=6,
         )
         btn_rot.pack(side="left", fill="x", expand=True, padx=(4, 0))
 
-        btn_cancel = self._mk_btn(dlg, "Close / Cancel", on_cancel, bg=C_CARD, fg=C_MUTED, padx=10, pady=5)
+        btn_cancel = self._mk_btn(dlg, tr("cal_dlg.btn_cancel"), on_cancel, bg=C_CARD, fg=C_MUTED, padx=10, pady=5)
         btn_cancel.pack(pady=(2, 10))
 
         draw_cal_pad()
@@ -2303,7 +2340,7 @@ class K806MacroStudioApp:
         if self.busy:
             return
         self._stop_all_captures()
-        self._set_busy(True, "Connecting to K806 pad...")
+        self._set_busy(True, tr("status.connecting"))
         target_path = self._selected_device_path
 
         def worker():
@@ -2326,7 +2363,13 @@ class K806MacroStudioApp:
                     kb_kb = (self.dev.eeprom_limit + 8) // 1024
                     tag = "K806" if (self.dev.detected_vid == 0x30FA and self.dev.detected_pid == 0x1340) else (self.dev.product or "Instant Pad")
                     self.lbl_conn.configure(
-                        text=f"● {tag} Connected ({kb_kb}KB EEPROM • VID {self.dev.detected_vid:04X} / PID {self.dev.detected_pid:04X})",
+                        text=tr(
+                            "conn.connected",
+                            tag=tag,
+                            kb_kb=kb_kb,
+                            vid=f"{self.dev.detected_vid:04X}",
+                            pid=f"{self.dev.detected_pid:04X}",
+                        ),
                         fg=C_GREEN,
                     )
                     self._mark_dirty(False)
@@ -2334,15 +2377,15 @@ class K806MacroStudioApp:
                     if conflicts:
                         self._set_busy(
                             False,
-                            f"⚠ Loaded pad — close stock {', '.join(conflicts)} in tray to avoid USB conflicts!",
+                            tr("status.loaded_conflicts", conflicts=", ".join(conflicts)),
                         )
                     else:
-                        self._set_busy(False, "Loaded live configuration from your K806 pad.")
+                        self._set_busy(False, tr("status.loaded_ok"))
                     self.io_bar.configure(value=0)
 
                 self.root.after(0, finish)
             except Exception as ex:
-                self.root.after(0, lambda: self._on_io_error("Read Failed", ex))
+                self.root.after(0, lambda: self._on_io_error(tr("dlg.read_failed_title"), ex))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -2353,10 +2396,8 @@ class K806MacroStudioApp:
         conflicts = find_conflicting_stock_processes()
         if conflicts:
             if not messagebox.askyesno(
-                "Stock X806 Software Running",
-                f"Detected {', '.join(conflicts)} running in the background.\n\n"
-                "Running the stock software at the same time can interfere with USB flashing.\n"
-                "Close it from your system tray first, or click Yes to flash anyway.",
+                tr("dlg.conflict_title"),
+                tr("dlg.conflict_msg", conflicts=", ".join(conflicts)),
                 parent=self.root,
             ):
                 return
@@ -2364,10 +2405,10 @@ class K806MacroStudioApp:
         try:
             self.dev.compile_eeprom_image(self.profiles, self.active_profile)
         except ValueError as ex:
-            messagebox.showerror("Macro Too Large", str(ex), parent=self.root)
+            messagebox.showerror(tr("dlg.macro_too_large_title"), str(ex), parent=self.root)
             return
 
-        self._set_busy(True, "Flashing macros to K806 onboard EEPROM...")
+        self._set_busy(True, tr("status.flashing"))
         profiles_snap = copy.deepcopy(self.profiles)
         active_snap = self.active_profile
         target_path = self._selected_device_path
@@ -2384,13 +2425,13 @@ class K806MacroStudioApp:
                     self._mark_dirty(False)
                     self._set_busy(
                         False,
-                        f"✓ Flashed to K806 pad ({written} bytes macro data)! Ready to use immediately — you can close this app.",
+                        tr("status.flashed_ok", written=written),
                     )
                     self.io_bar.configure(value=0)
 
                 self.root.after(0, finish)
             except Exception as ex:
-                self.root.after(0, lambda: self._on_io_error("Flash Failed", ex))
+                self.root.after(0, lambda: self._on_io_error(tr("dlg.flash_failed_title"), ex))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -2401,20 +2442,20 @@ class K806MacroStudioApp:
         path = default_bk if os.path.exists(default_bk) else filedialog.askopenfilename(
             parent=self.root,
             initialdir=BACKUP_DIR,
-            title="Select EEPROM Backup File",
-            filetypes=[("K806 Backup JSON", "*.json")],
+            title=tr("dlg.select_backup_title"),
+            filetypes=[(tr("dlg.backup_filetype"), "*.json")],
         )
         if not path or not os.path.exists(path):
-            messagebox.showinfo("No Backup Found", "No hardware backup file found yet.", parent=self.root)
+            messagebox.showinfo(tr("dlg.no_backup_title"), tr("dlg.no_backup_msg"), parent=self.root)
             return
         if not messagebox.askyesno(
-            "Restore Hardware Backup",
-            f"Restore raw EEPROM backup from:\n{os.path.basename(path)}?",
+            tr("dlg.restore_confirm_title"),
+            tr("dlg.restore_confirm_msg", filename=os.path.basename(path)),
             parent=self.root,
         ):
             return
         self._stop_all_captures()
-        self._set_busy(True, "Restoring original EEPROM backup...")
+        self._set_busy(True, tr("status.restoring"))
 
         def worker():
             try:
@@ -2428,19 +2469,19 @@ class K806MacroStudioApp:
                     self.profiles = profiles
                     self._select_profile(active)
                     self._mark_dirty(False)
-                    self._set_busy(False, "✓ Original EEPROM backup restored!")
+                    self._set_busy(False, tr("status.restored_ok"))
                     self.io_bar.configure(value=0)
 
                 self.root.after(0, finish)
             except Exception as ex:
-                self.root.after(0, lambda: self._on_io_error("Restore Failed", ex))
+                self.root.after(0, lambda: self._on_io_error(tr("dlg.restore_failed_title"), ex))
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_disconnected(self) -> None:
-        self.lbl_conn.configure(text="○ K806 Pad Not Found — Plug in USB (auto-detecting...)", fg=C_AMBER)
+        self.lbl_conn.configure(text=tr("conn.disconnected"), fg=C_AMBER)
         self._draw_pad()
-        self._set_busy(False, "K806 pad not detected yet. Plug in USB cable — it will auto-connect as soon as detected.")
+        self._set_busy(False, tr("status.disconnected"))
         self.io_bar.configure(value=0)
 
     def _on_io_error(self, title: str, ex: Exception) -> None:
@@ -2454,8 +2495,8 @@ class K806MacroStudioApp:
         if self.capturer and self.capturer.is_active:
             self.capturer.cancel()
             self.capturer = None
-            self.btn_cap_chord.configure(text="🎯  Click & Press Shortcut...", bg=C_ACCENT_DARK)
-            self.btn_cap_single.configure(text="🎯  Press Any Key to Bind...", bg=C_INDIGO)
+            self.btn_cap_chord.configure(text=tr("sc.btn_idle"), bg=C_ACCENT_DARK)
+            self.btn_cap_single.configure(text=tr("single.btn_idle"), bg=C_INDIGO)
 
     def _on_close(self) -> None:
         self._stop_all_captures()
@@ -2479,7 +2520,7 @@ def _acquire_single_instance() -> bool:
         err = ctypes.get_last_error()
         if err == 183:  # ERROR_ALREADY_EXISTS
             u32 = ctypes.windll.user32
-            hwnd = u32.FindWindowW(None, "K806 Macro Studio — Hardware Macro Programmer")
+            hwnd = u32.FindWindowW(None, tr("app.window_title"))
             if hwnd:
                 u32.ShowWindow(hwnd, 9)  # SW_RESTORE
                 u32.SetForegroundWindow(hwnd)
