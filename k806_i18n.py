@@ -169,7 +169,9 @@ DEFAULTS: Dict[str, str] = {
     "mouse.mouse_middle": "Mouse Middle Click",
     "mouse.mouse_back": "Mouse Back",
     "mouse.mouse_forward": "Mouse Forward",
-    "mouse.profile_cycle": "Switch Pad Profile",
+    "mouse.profile_1": "Switch to Pad Profile 1",
+    "mouse.profile_2": "Switch to Pad Profile 2",
+    "mouse.profile_3": "Switch to Pad Profile 3",
 
     # KeyBinding Summary
     "summary.disabled": "Disabled",

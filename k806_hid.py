@@ -85,7 +85,9 @@ ACT_MACRO_TOGGLE = 0x0E
 ACT_MEDIA = 0x0F
 ACT_LEGACY_GUN_MACRO = 0x1E
 ACT_LEGACY_GUN_TOGGLE = 0x1F
-ACT_PROFILE_CYCLE = 0x17
+ACT_PROFILE_1 = 0x17
+ACT_PROFILE_2 = 0x18
+ACT_PROFILE_3 = 0x19
 
 # Special K806 macro event codes (beyond standard USB HID Keyboard usages 0x04..0xE7)
 HID_MOUSE_LEFT = 0xF1
@@ -115,7 +117,9 @@ MOUSE_DIRECT_KEYS: Dict[str, Tuple[int, str]] = {
     "mouse_middle": (ACT_MOUSE_MIDDLE, "Mouse Middle Click"),
     "mouse_back": (ACT_MOUSE_BACK, "Mouse Back"),
     "mouse_forward": (ACT_MOUSE_FORWARD, "Mouse Forward"),
-    "profile_cycle": (ACT_PROFILE_CYCLE, "Switch Pad Profile"),
+    "profile_1": (ACT_PROFILE_1, "Switch to Pad Profile 1"),
+    "profile_2": (ACT_PROFILE_2, "Switch to Pad Profile 2"),
+    "profile_3": (ACT_PROFILE_3, "Switch to Pad Profile 3"),
 }
 MOUSE_DIRECT_ACT_TO_ID: Dict[int, str] = {v[0]: k for k, v in MOUSE_DIRECT_KEYS.items()}
 
