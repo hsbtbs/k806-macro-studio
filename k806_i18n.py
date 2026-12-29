@@ -336,7 +336,7 @@ class Translator:
     def from_dir(cls, exe_dir: str, filename: str = LANG_FILENAME) -> "Translator":
         return cls(load_translations(exe_dir, filename))
 
-    def __call__(self, key: str, default: str | None = None, **kwargs) -> str:
+    def __call__(self, key: str, /, default: str | None = None, **kwargs) -> str:
         tmpl = self._strings.get(key)
         if tmpl is None:
             tmpl = default if default is not None else DEFAULTS.get(key, key)

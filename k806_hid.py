@@ -712,7 +712,7 @@ class K806Device:
     """Direct USB HID controller for K806 / X806 and compatible Instant macro pads."""
 
     def __init__(self, tr: Optional[Callable[..., str]] = None) -> None:
-        self._tr = tr or (lambda _k, default="", **kw: default.format(**kw) if kw else default)
+        self._tr = tr or (lambda _k, /, default="", **kw: default.format(**kw) if kw else default)
         self.handle: Optional[int] = None
         self.path: Optional[str] = None
         self.feature_len: int = 8
